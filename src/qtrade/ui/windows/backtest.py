@@ -195,7 +195,8 @@ class BacktestWidget(QWidget):
         cards_box = QWidget()
         grid = QGridLayout(cards_box)
         for i, name in enumerate(["总收益", "年化收益", "Sharpe", "Sortino", "Calmar",
-                                  "最大回撤", "MDD 天数", "交易次数", "胜率", "盈亏比", "最终权益"]):
+                                  "最大回撤", "MDD 天数", "成交笔数", "完整交易", "期间换手",
+                                  "平均仓位", "最大仓位", "胜率", "盈亏比", "最终权益"]):
             w, lbl = _kv_card(name)
             grid.addWidget(w, i // 6, i % 6)
             self.cards[name] = lbl
@@ -258,9 +259,13 @@ class BacktestWidget(QWidget):
 
     def _on_finished(self, result):
         m: Metrics = result.metrics
+        execution_model = {
+            "next_bar_open": "T 日收盘信号 -> 下一交易日开盘成交",
+        }.get(getattr(result, "execution_model", ""), getattr(result, "execution_model", "未知"))
         self.lbl_status.setText(
             f"完成 | 初始 {m.initial_equity:,.0f} → 终值 {m.final_equity:,.0f} | "
-            f"{m.n_trades} 笔交易"
+            f"{m.n_fills} 笔成交 / {m.n_trades} 笔完整交易 | {execution_model} | "
+            f"期末未执行 {getattr(result, 'pending_signal_count', 0)}"
         )
         # 指标卡
         rows = {
@@ -271,7 +276,11 @@ class BacktestWidget(QWidget):
             "Calmar": (f"{m.calmar:.2f}", _pnl_color(m.calmar)),
             "最大回撤": (f"{m.max_drawdown:.2%}", _pnl_color(m.max_drawdown)),
             "MDD 天数": (str(m.max_drawdown_duration_days), "#aaa"),
-            "交易次数": (str(m.n_trades), "#aaa"),
+            "成交笔数": (str(m.n_fills), "#aaa"),
+            "完整交易": (str(m.n_trades), "#aaa"),
+            "期间换手": (f"{m.turnover:.1%}", "#aaa"),
+            "平均仓位": (f"{m.average_exposure:.1%}", "#aaa"),
+            "最大仓位": (f"{m.max_exposure:.1%}", "#aaa"),
             "胜率": (f"{m.win_rate:.1%}", "#aaa"),
             "盈亏比": (f"{m.profit_loss_ratio:.2f}", "#aaa"),
             "最终权益": (f"{m.final_equity:,.0f}", _pnl_color(m.final_equity - m.initial_equity)),

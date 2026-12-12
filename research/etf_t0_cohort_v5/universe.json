@@ -1,0 +1,82 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v4/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "继续补上市日期早于研究区间、支持沪深场内当日回转、跟踪基准未重复的 ETF。",
+    "港股或中国互联网指数之间仍可能高度重叠。无明确的区间内基金停牌记录并不是完整停牌核查。",
+    "保持 BaoStock 不复权、全时段有效行情和原验收标准，不根据收益或回测结果选样。"
+  ],
+  "rule_sources": {
+    "SSE_2026_trading_rules": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "513330.SH", "name": "华夏恒生互联网科技业 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生互联网科技业指数", "listed_on": "2021-02-08",
+      "reason": "以恒生互联网口径对照此前的中证与国证科技及互联网指数。",
+      "t0_evidence": "SSE cross-border rule and fund disclosure",
+      "sources": ["https://etf.sse.com.cn/fundtrends/c/5317708.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-23/513330_20260323_XGYB.pdf"]
+    },
+    {
+      "symbol": "159605.SZ", "name": "广发中概互联网30 ETF", "group": "cross_border_equity",
+      "benchmark": "中证海外中国互联网30指数", "listed_on": "2021-12-02",
+      "reason": "与现有中证海外中国互联网50的成份数量和权重口径不同，仍有成份重叠。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/www/disclosure/notice/fund/t20211129_589922.html"]
+    },
+    {
+      "symbol": "513590.SH", "name": "鹏华中证港股通消费 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通消费主题指数", "listed_on": "2021-08-19",
+      "reason": "补中证港股通消费选样，区分前批国证和恒生消费口径。",
+      "t0_evidence": "SSE cross-border rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-04-08/513590_20260408_B6TU.pdf"]
+    },
+    {
+      "symbol": "520950.SH", "name": "摩根恒生港股通50 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生港股通50指数", "listed_on": "2025-11-25",
+      "reason": "补港股通宽基，与中证港股通50及已归档恒生指数相关但基准不同。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20251124_10799495.shtml"]
+    },
+    {
+      "symbol": "513320.SH", "name": "易方达恒生港股通新经济 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生港股通新经济指数", "listed_on": "2022-03-21",
+      "reason": "补新经济行业组合，区分仅互联网或科技口径。",
+      "t0_evidence": "SSE cross-border rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-11-01/513320_20241101_PJKU.pdf"]
+    },
+    {
+      "symbol": "159519.SZ", "name": "国泰香港内地国有企业 ETF", "group": "cross_border_equity",
+      "benchmark": "中证香港内地国有企业指数", "listed_on": "2023-08-31",
+      "reason": "补在港上市的内地国企篮子，区分恒生中国央企及红利选样。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2025-03-29/1222938775.PDF"]
+    },
+    {
+      "symbol": "159747.SZ", "name": "南方中证香港科技 ETF", "group": "cross_border_equity",
+      "benchmark": "中证香港科技指数", "listed_on": "2021-07-14",
+      "reason": "补中证香港科技口径，区分中证港股通科技的互联互通选样范围。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-05-21/1225318533.PDF"]
+    },
+    {
+      "symbol": "520990.SH", "name": "景顺长城国新港股通央企红利 ETF", "group": "cross_border_equity",
+      "benchmark": "中证国新港股通央企红利指数", "listed_on": "2024-07-10",
+      "reason": "补央企红利选样，和原港股通低波红利分别标记。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://etf.sse.com.cn/disclosure/ssenotice/c/5740927.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-23/520990_20260523_RZ9R.pdf"]
+    }
+  ]
+}

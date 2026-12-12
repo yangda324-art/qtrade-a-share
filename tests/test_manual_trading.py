@@ -8,18 +8,52 @@ import pytest
 from sqlalchemy import select
 
 from qtrade.core import config as cfg
-from qtrade.core.exceptions import DataError, RiskRejected
+from qtrade.core.exceptions import DataError, QtradeError, RiskRejected, RunAlreadyActiveError
 from qtrade.core.time import MARKET_TZ, utcnow
 from qtrade.data.adapters.base import Quote
 from qtrade.persistence import session_scope
-from qtrade.persistence.models import AccountSnapshot, OrderRecord, OrderStatus, TradeFill
+from qtrade.persistence.models import (
+    AccountSnapshot,
+    OrderRecord,
+    OrderStatus,
+    PositionSnapshot,
+    StrategyRun,
+    TradeFill,
+)
 from qtrade.runtime.manual_trading import MANUAL_STRATEGY_ID, ManualTradingService
+from qtrade.runtime.run_lock import RunProcessLock
 
 SYM = "000001.SZ"
 
 
 def _market_dt_to_utc_naive(year: int, month: int, day: int, hour: int, minute: int):
     return datetime(year, month, day, hour, minute, tzinfo=MARKET_TZ).astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _shift_run_audit_times(run_id: int, delta: timedelta) -> None:
+    """整体移动一个 run 的快照与成交时间，保持审计时序一致。"""
+    with session_scope() as s:
+        for snap in s.scalars(select(AccountSnapshot).where(AccountSnapshot.run_id == run_id)).all():
+            snap.ts += delta
+        for snap in s.scalars(select(PositionSnapshot).where(PositionSnapshot.run_id == run_id)).all():
+            snap.ts += delta
+        for fill in s.scalars(
+            select(TradeFill).join(OrderRecord).where(OrderRecord.run_id == run_id)
+        ).all():
+            fill.filled_at += delta
+
+
+def _set_run_audit_time(run_id: int, ts: datetime) -> None:
+    """把一个 run 的快照与成交放到同一测试时点。"""
+    with session_scope() as s:
+        for snap in s.scalars(select(AccountSnapshot).where(AccountSnapshot.run_id == run_id)).all():
+            snap.ts = ts
+        for snap in s.scalars(select(PositionSnapshot).where(PositionSnapshot.run_id == run_id)).all():
+            snap.ts = ts
+        for fill in s.scalars(
+            select(TradeFill).join(OrderRecord).where(OrderRecord.run_id == run_id)
+        ).all():
+            fill.filled_at = ts
 
 
 class _QuoteLoader:
@@ -64,6 +98,13 @@ class _QuoteLoader:
         self.price = price
 
 
+@pytest.fixture(autouse=True)
+def _mock_open_trading_session(monkeypatch):
+    """手动交易单元测默认在盘中运行；盘外拦截由专门用例覆盖。"""
+    monkeypatch.setattr("qtrade.runtime.manual_trading.realtime_session_reject_reason", lambda now=None: None)
+    monkeypatch.setattr("qtrade.data.adapters.base.realtime_session_reject_reason", lambda now=None: None)
+
+
 def test_manual_market_buy_writes_order_and_snapshot():
     service = ManualTradingService(loader=_QuoteLoader(price=11.0), initial_cash=100_000.0)
 
@@ -105,12 +146,7 @@ def test_manual_position_unlocks_after_overnight_snapshot():
     service = ManualTradingService(loader=_QuoteLoader(price=11.0), initial_cash=100_000.0)
     buy = service.place_market_order(symbol="000001", side="BUY", quantity=1000)
 
-    with session_scope() as s:
-        snaps = s.scalars(
-            select(AccountSnapshot).where(AccountSnapshot.run_id == buy.run_id)
-        ).all()
-        for snap in snaps:
-            snap.ts = snap.ts - timedelta(days=1)
+    _shift_run_audit_times(buy.run_id, -timedelta(days=1))
 
     service_next_day = ManualTradingService(loader=_QuoteLoader(price=11.5), initial_cash=100_000.0)
     sell = service_next_day.place_market_order(symbol="000001", side="SELL", quantity=1000)
@@ -129,12 +165,7 @@ def test_manual_t1_does_not_unlock_when_only_utc_date_changed(monkeypatch):
     service = ManualTradingService(loader=_QuoteLoader(price=11.0), initial_cash=100_000.0)
     buy = service.place_market_order(symbol="000001", side="BUY", quantity=1000)
 
-    with session_scope() as s:
-        snaps = s.scalars(
-            select(AccountSnapshot).where(AccountSnapshot.run_id == buy.run_id)
-        ).all()
-        for snap in snaps:
-            snap.ts = same_market_day_utc
+    _set_run_audit_time(buy.run_id, same_market_day_utc)
 
     service_same_market_day = ManualTradingService(loader=_QuoteLoader(price=11.5), initial_cash=100_000.0)
     with pytest.raises(RiskRejected) as exc:
@@ -184,7 +215,7 @@ def test_manual_limit_buy_matches_after_price_crosses():
     assert len(matched) == 1
     assert matched[0].order_id == pending.order_id
     assert matched[0].ok
-    assert matched[0].avg_fill_price == 10.5
+    assert matched[0].avg_fill_price == 10.0
 
     with session_scope() as s:
         order = s.get(OrderRecord, pending.order_id)
@@ -201,17 +232,85 @@ def test_manual_limit_buy_matches_after_price_crosses():
         assert snap.frozen_cash == Decimal("0.0000")
 
 
-def test_manual_limit_order_does_not_match_cached_quote():
+def test_manual_day_limit_expires_on_next_market_date_and_releases_cash():
+    loader = _QuoteLoader(price=11.0)
+    service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    pending = service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
+
+    with session_scope() as s:
+        order = s.get(OrderRecord, pending.order_id)
+        order.created_at -= timedelta(days=1)
+
+    assert service.match_open_limit_orders() == []
+    with session_scope() as s:
+        order = s.get(OrderRecord, pending.order_id)
+        assert order.status == OrderStatus.EXPIRED
+        latest = s.scalars(
+            select(AccountSnapshot)
+            .where(AccountSnapshot.run_id == pending.run_id)
+            .order_by(AccountSnapshot.ts.desc())
+        ).first()
+        assert latest.cash == Decimal("100000.0000")
+        assert latest.frozen_cash == Decimal("0.0000")
+
+
+def test_manual_limit_fill_rechecks_aggregate_position_risk():
+    loader = _QuoteLoader(price=11.0)
+    service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    first = service.place_limit_order(symbol="000001", side="BUY", quantity=2000, limit_price=10.5)
+    second = service.place_limit_order(symbol="000001", side="BUY", quantity=2000, limit_price=10.5)
+    assert first.pending and second.pending
+
+    loader.set_price(10.0)
+    processed = service.match_open_limit_orders()
+
+    assert sorted(result.status for result in processed) == [OrderStatus.FILLED.value, OrderStatus.REJECTED.value]
+    filled = next(result for result in processed if result.ok)
+    rejected = next(result for result in processed if result.status == OrderStatus.REJECTED.value)
+    assert filled.filled_quantity == 2000
+    assert "final risk rejected" in (rejected.reject_reason or "")
+    assert rejected.account["frozen_cash"] == 0.0
+
+
+def test_manual_pending_and_cancel_are_scoped_to_current_run():
+    loader = _QuoteLoader(price=11.0)
+    old_service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    old_order = old_service.place_limit_order(
+        symbol="000001",
+        side="BUY",
+        quantity=1000,
+        limit_price=10.5,
+    )
+    with session_scope() as s:
+        old_run = s.get(StrategyRun, old_order.run_id)
+        old_run.ended_at = utcnow()
+
+    current_service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    current_order = current_service.place_limit_order(
+        symbol="000001",
+        side="BUY",
+        quantity=1000,
+        limit_price=9.0,
+    )
+    loader.set_price(10.0)
+
+    assert current_service.match_open_limit_orders() == []
+    with pytest.raises(QtradeError, match="当前 run"):
+        current_service.cancel_order(old_order.order_id)
+    with session_scope() as s:
+        assert s.get(OrderRecord, old_order.order_id).status == OrderStatus.SUBMITTED
+        assert s.get(OrderRecord, current_order.order_id).status == OrderStatus.SUBMITTED
+
+
+def test_manual_limit_order_rejects_cached_quote():
     loader = _QuoteLoader(price=9.0, source="cache_daily_close")
     service = ManualTradingService(loader=loader, initial_cash=100_000.0)
 
-    pending = service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
-    matched = service.match_open_limit_orders()
-
-    assert matched == []
+    with pytest.raises(DataError, match="缓存价不能用于实时模拟成交"):
+        service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
     with session_scope() as s:
-        order = s.get(OrderRecord, pending.order_id)
-        assert order.status == OrderStatus.SUBMITTED
+        orders = s.scalars(select(OrderRecord)).all()
+        assert orders == []
 
 
 def test_manual_market_order_rejects_cached_quote():
@@ -289,17 +388,59 @@ def test_manual_pending_limit_order_allows_display_price_deviation():
     assert result.pending
 
 
-def test_manual_limit_order_does_not_match_stale_quote():
+def test_manual_limit_order_rejects_stale_quote():
     loader = _QuoteLoader(price=9.0, quote_age_seconds=120)
     service = ManualTradingService(loader=loader, initial_cash=100_000.0)
 
-    pending = service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
-    matched = service.match_open_limit_orders()
-
-    assert matched == []
+    with pytest.raises(DataError, match="行情已过期"):
+        service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
     with session_scope() as s:
-        order = s.get(OrderRecord, pending.order_id)
-        assert order.status == OrderStatus.SUBMITTED
+        orders = s.scalars(select(OrderRecord)).all()
+        assert orders == []
+
+
+def test_manual_orders_are_rejected_outside_trading_session(monkeypatch):
+    loader = _QuoteLoader(price=11.0)
+    service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    monkeypatch.setattr(
+        "qtrade.runtime.manual_trading.realtime_session_reject_reason",
+        lambda now=None: "outside_trading_session",
+    )
+
+    with pytest.raises(DataError, match="当前不在 A 股交易时段"):
+        service.place_market_order(symbol="000001", side="BUY", quantity=1000)
+    with pytest.raises(DataError, match="当前不在 A 股交易时段"):
+        service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
+
+    assert loader.calls == []
+
+
+def test_manual_mutation_is_blocked_when_another_process_owns_run_lock():
+    loader = _QuoteLoader(price=11.0)
+    service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    blocker = RunProcessLock(strategy_id=service.state.strategy_id, mode=service.state.mode)
+
+    with blocker, pytest.raises(RunAlreadyActiveError):
+        service.place_market_order(symbol="000001", side="BUY", quantity=1000)
+
+    assert loader.calls == []
+
+
+def test_manual_limit_match_is_skipped_outside_trading_session(monkeypatch):
+    loader = _QuoteLoader(price=11.0)
+    service = ManualTradingService(loader=loader, initial_cash=100_000.0)
+    pending = service.place_limit_order(symbol="000001", side="BUY", quantity=1000, limit_price=10.5)
+    calls_before = len(loader.calls)
+    monkeypatch.setattr(
+        "qtrade.runtime.manual_trading.realtime_session_reject_reason",
+        lambda now=None: "outside_trading_session",
+    )
+
+    loader.set_price(10.0)
+    assert service.match_open_limit_orders() == []
+    assert len(loader.calls) == calls_before
+    with session_scope() as s:
+        assert s.get(OrderRecord, pending.order_id).status == OrderStatus.SUBMITTED
 
 
 def test_manual_cancel_limit_buy_releases_frozen_cash():
@@ -346,12 +487,7 @@ def test_manual_limit_sell_write_failure_rolls_back_available_lock():
     service = ManualTradingService(loader=loader, initial_cash=100_000.0)
     buy = service.place_market_order(symbol="000001", side="BUY", quantity=1000)
 
-    with session_scope() as s:
-        snaps = s.scalars(
-            select(AccountSnapshot).where(AccountSnapshot.run_id == buy.run_id)
-        ).all()
-        for snap in snaps:
-            snap.ts = snap.ts - timedelta(days=1)
+    _shift_run_audit_times(buy.run_id, -timedelta(days=1))
 
     service_next_day = ManualTradingService(loader=loader, initial_cash=100_000.0)
     original_write = service_next_day._write_order
@@ -381,12 +517,7 @@ def test_manual_limit_sell_reserves_then_fills_after_t1():
     service = ManualTradingService(loader=loader, initial_cash=100_000.0)
     buy = service.place_market_order(symbol="000001", side="BUY", quantity=1000)
 
-    with session_scope() as s:
-        snaps = s.scalars(
-            select(AccountSnapshot).where(AccountSnapshot.run_id == buy.run_id)
-        ).all()
-        for snap in snaps:
-            snap.ts = snap.ts - timedelta(days=1)
+    _shift_run_audit_times(buy.run_id, -timedelta(days=1))
 
     service_next_day = ManualTradingService(loader=loader, initial_cash=100_000.0)
     pending = service_next_day.place_limit_order(

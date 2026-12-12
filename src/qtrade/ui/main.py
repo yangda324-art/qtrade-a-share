@@ -24,6 +24,16 @@ from qtrade.core.logging import get_logger
 log = get_logger(__name__)
 
 
+def _scrollable_page(widget):
+    from PySide6.QtWidgets import QFrame, QScrollArea
+
+    page = QScrollArea()
+    page.setFrameShape(QFrame.NoFrame)
+    page.setWidgetResizable(True)
+    page.setWidget(widget)
+    return page
+
+
 def _import_qt():
     try:
         from PySide6.QtCore import Qt
@@ -130,12 +140,19 @@ def run() -> None:
         "backtest":  BacktestWidget(),
         "agent_log": AgentLogWidget(),
     }
-    for w in views.values():
-        stack.addWidget(w)
+    # Hidden pages with long forms must not force every page/window beyond the
+    # laptop screen. Overflow stays scrollable inside its own page.
+    chart_pages = {"kline", "market_watch", "performance"}
+    pages = {
+        key: widget if key in chart_pages else _scrollable_page(widget)
+        for key, widget in views.items()
+    }
+    for page in pages.values():
+        stack.addWidget(page)
 
     def _switch(key: str) -> None:
         if key in views:
-            stack.setCurrentWidget(views[key])
+            stack.setCurrentWidget(pages[key])
 
     sidebar.activated.connect(_switch)
 
@@ -145,7 +162,7 @@ def run() -> None:
 
     # 默认进入 Dashboard
     sidebar.set_active("dashboard")
-    stack.setCurrentWidget(views["dashboard"])
+    stack.setCurrentWidget(pages["dashboard"])
 
     # 状态栏
     bar = QStatusBar()

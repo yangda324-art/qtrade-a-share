@@ -1,0 +1,25 @@
+{
+  "schema": "cohort_exit_retry_protocol_v1",
+  "purpose": "One predeclared execution-rule comparison, not parameter optimization or a new independent validation.",
+  "baseline": "accounting_run_v2",
+  "baseline_sha256": {
+    "summary.json": "6fbcfb907df6c563fa3bb3174668db27114fc42aa0b80de2cb7df92805f481e0",
+    "development.json": "0cf97b056f6e45a9ee2d022064cf79315ac28985078df48f4c76200618251eb4",
+    "exploratory_validation.json": "6a63b09d26cc495cae191c71f20a5c4b3906872f3591820e76a52ed8dec5924b",
+    "resolved_events.json": "ed380f09118b7630ec80b68bd5adf8816dc8b6402256ccf7862b473fb533be00",
+    "protocol.json": "5364af222316c0161958833fd9b4b0c7b0d7339420aa26a3ea97923d3f05b3e3"
+  },
+  "periods": {
+    "development": ["2020-01-01", "2022-12-31"],
+    "exploratory_validation": ["2023-01-01", "2024-12-31"]
+  },
+  "variants": ["original_no_retry", "retry_unselected_exit_next_session"],
+  "single_change": "Persist the whole-position exit intent for a held security not selected at a regular decision. After rejection or partial fill, retry the remaining position once per subsequent market session until flat, reselected, or delisted. Do not retry buys or trims of still-selected securities.",
+  "priority": "A new regular decision supersedes old exits at the following open. Reselection cancels the pending exit before trading; still-unselected exits retain identity. One sell attempt per security per session, including rebalance days. Use only the prior-close selection, not that day's close.",
+  "safety": "Recheck current opening price, limits, suspension/activity ambiguity, T+1, share-listing locks, odd lots, prior-session 1% volume cap and fee affordability on EVERY attempt. Never invent liquidity or fill at stale prices. Corporate-action shares join the remaining exit; unissued share rights keep the intent alive. Delisting stops retries with an unvalued claim, never a zero-value liquidation.",
+  "cash": "Cash released on non-rebalance days stays idle until the next regular rebalance; no extra buy or daily weight rebalancing. Later sizing changes caused by a different NAV are legitimate downstream effects and must be disclosed; this is not same-trade cost attribution.",
+  "unchanged": ["100-name cohort", "five-session ranking", "five selected names", "five-session decision schedule", "18% per-name target", "initial cash 100000 per period", "fees and slippage", "corporate-action accounting", "continued holding on reselection", "no maximum-holding-period rule"],
+  "acceptance": "Re-run default mode and require the ENTIRE normalized result to equal the frozen original for both periods before accepting the comparison. Verify both variants' available daily accounting with the existing independent attribution reconciler. Disclose any unknown valuation; omit performance comparisons rather than removing affected securities or dates.",
+  "budget": {"workers": 1, "numeric_threads": 1, "max_symbols": 100, "max_rows": 150000, "max_backtests": 4, "cpu_seconds": 120, "output_file_limit_mib": 32, "network_calls": 0, "llm_calls": 0, "live_orders": false, "read_2025": false},
+  "limitations": ["2023-24 overlaps earlier development and is not fresh out-of-sample.", "Daily opening marks are modeled fills, not verified intraday fills.", "All frozen baseline data, tax, delisting-recovery and evidence limitations remain.", "No rule will be selected based on this comparison alone; do not search variants after seeing the outcome."]
+}

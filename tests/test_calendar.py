@@ -1,7 +1,7 @@
 """交易日历测试。"""
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from qtrade.core.calendar import (
     current_trading_session,
@@ -11,6 +11,12 @@ from qtrade.core.calendar import (
     prev_trading_day,
     trading_days_between,
 )
+from qtrade.core.time import MARKET_TZ
+from qtrade.data.adapters.base import realtime_session_reject_reason
+
+
+def _market_to_utc_naive(value: datetime) -> datetime:
+    return value.replace(tzinfo=MARKET_TZ).astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def test_weekend_not_trading():
@@ -52,3 +58,15 @@ def test_session_detection():
     assert current_trading_session(lunch) is None
     assert is_in_trading_session(morning) is True
     assert is_in_trading_session(weekend) is False
+
+
+def test_realtime_session_gate_uses_shanghai_time():
+    morning = _market_to_utc_naive(datetime(2024, 1, 8, 10, 0))
+    lunch = _market_to_utc_naive(datetime(2024, 1, 8, 12, 0))
+    after_close = _market_to_utc_naive(datetime(2024, 1, 8, 15, 1))
+    weekend = _market_to_utc_naive(datetime(2024, 1, 6, 10, 0))
+
+    assert realtime_session_reject_reason(morning) is None
+    assert realtime_session_reject_reason(lunch) == "outside_trading_session"
+    assert realtime_session_reject_reason(after_close) == "outside_trading_session"
+    assert realtime_session_reject_reason(weekend) == "outside_trading_session"

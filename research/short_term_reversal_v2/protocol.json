@@ -1,0 +1,39 @@
+{
+  "schema": "research_cohort_protocol_v1",
+  "study": "short_term_reversal_v2_data_only",
+  "universe_date": "2019-12-31",
+  "start": "2020-01-01",
+  "end": "2024-12-31",
+  "sample_size": 100,
+  "seed": "qtrade-reversal-v2-20261105-fixed-cohort",
+  "selection": "proportional_largest_remainder_then_sha256_seed_colon_code",
+  "strata": ["sh_main", "sz_main_sme", "chinext", "star"],
+  "frequency": "d",
+  "adjustflag": "3",
+  "periods": {
+    "development": ["2020-01-01", "2022-12-31"],
+    "validation": ["2023-01-01", "2024-12-31"]
+  },
+  "purpose": "Data collection only; no parameter fitting, IC, returns or portfolio results in this step.",
+  "selection_policy": "Use provider historical membership and code prefixes only. Include suspended/ST names. Never replace failed, missing or delisted stocks. Exclude later IPOs by fixed-cohort design.",
+  "limitations": [
+    "Retrospectively queried vendor universe is not a certified point-in-time database; delisting coverage and revisions remain unverified.",
+    "Board-prefix strata are not sector strata; no industry-neutral or whole-market claim.",
+    "2023-2024 overlaps V1 development, so this is not a new independent out-of-sample test.",
+    "Raw prices are not total-return prices; corporate actions, terminal proceeds and executable price limits remain to be verified.",
+    "V1 plan, evidence, results and 2025 reserved test remain unchanged."
+  ],
+  "budget": {
+    "workers": 1,
+    "max_symbols": 100,
+    "max_total_rows": 150000,
+    "max_rows_per_symbol": 1500,
+    "max_universe_rows": 7000,
+    "max_response_bytes": 2097152,
+    "query_timeout_seconds": 35,
+    "attempts_per_symbol": 2,
+    "pause_seconds": 0.3,
+    "max_batch_seconds": 1200,
+    "stop_after_consecutive_failed_symbols": 3
+  }
+}

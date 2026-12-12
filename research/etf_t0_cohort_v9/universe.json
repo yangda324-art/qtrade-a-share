@@ -1,0 +1,131 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v8/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159636.SZ",
+      "name": "工银瑞信国证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数",
+      "listed_on": "2022-07-20",
+      "reason": "选已上市较久的同指数替代品。2026 年扩位简称变化不等于换指数。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-01-28/1224953089.PDF",
+        "https://static.cninfo.com.cn/finalpage/2026-01-23/1224945167.PDF"
+      ],
+      "replaces_nonadmitted": "159101.SZ"
+    },
+    {
+      "symbol": "513230.SH",
+      "name": "华夏中证港股通消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通消费主题指数",
+      "listed_on": "2022-01-24",
+      "reason": "试采上市较久的同指数替代品，不与国证港股通消费主题混同。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20220121_5688851.shtml"
+      ],
+      "replaces_nonadmitted": "513590.SH"
+    },
+    {
+      "symbol": "520500.SH",
+      "name": "华泰柏瑞恒生创新药 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生创新药指数",
+      "listed_on": "2024-12-27",
+      "reason": "补恒生创新药原指数，独立于恒生港股通创新药精选，成份股可能重叠。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20241226_10767291.shtml"
+      ]
+    },
+    {
+      "symbol": "159126.SZ",
+      "name": "南方中证港股通 50 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通50指数",
+      "listed_on": "2025-11-03",
+      "reason": "补港股宽基，不与恒生指数或行业主题合并。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.szse.cn/www/fund/dynamic/t20251029_616786.html",
+        "https://static.cninfo.com.cn/finalpage/2026-03-31/1225055397.PDF"
+      ]
+    },
+    {
+      "symbol": "159398.SZ",
+      "name": "天弘深证基准做市信用债 ETF",
+      "group": "bond_control",
+      "benchmark": "深证基准做市信用债指数",
+      "listed_on": "2025-02-06",
+      "reason": "测试深市基准做市信用债的同指数替代。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20250124_611746.html"
+      ],
+      "replaces_nonadmitted": "159395.SZ"
+    },
+    {
+      "symbol": "551550.SH",
+      "name": "华夏中证 AAA 科创债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "测试跨市场中证 AAA 科创债的同指数替代，债券单列。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250716_10785468.shtml"
+      ],
+      "replaces_nonadmitted": "551500.SH"
+    },
+    {
+      "symbol": "551000.SH",
+      "name": "博时上证 AAA 科创债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "测试沪市 AAA 科创债的同指数替代，不和中证版本合并。",
+      "t0_evidence": "SSE bond ETF rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/551000_20260331_L0H8.pdf"
+      ],
+      "replaces_nonadmitted": "511150.SH"
+    },
+    {
+      "symbol": "159400.SZ",
+      "name": "景顺长城深证 AAA 科创债 ETF",
+      "group": "bond_control",
+      "benchmark": "深证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "测试深市 AAA 科创债的同指数替代，不和中证或上证版本合并。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://investor.szse.cn/fund/dynamic/t20250714_614870.html",
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2026-07-21/a88c8165-f85a-41f5-91ca-879e4c18d933.PDF"
+      ],
+      "replaces_nonadmitted": "159110.SZ"
+    }
+  ]
+}

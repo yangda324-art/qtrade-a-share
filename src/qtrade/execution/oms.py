@@ -69,6 +69,7 @@ class OMS:
         decision_id: int | None = None,
         ts: datetime | None = None,
         salt: str = "",
+        risk_context: dict | None = None,
     ) -> OrderRecord:
         """提交一个订单。返回最终 ORM 记录（已 commit）。"""
         ts = ts or utcnow()
@@ -81,6 +82,8 @@ class OMS:
             "order_type": order_type.value,
             "limit_price": float(limit_price) if limit_price else None,
         }
+        if risk_context:
+            ctx["reduce_only"] = bool(risk_context.get("reduce_only"))
         passed, reason = self.risk_check(ctx)
         if not passed:
             log.warning("risk rejected | {}", reason)

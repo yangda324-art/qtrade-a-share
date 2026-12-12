@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import numpy as np
 import pandas as pd
@@ -15,7 +15,12 @@ import pytest
 from qtrade.core.exceptions import DataError
 from qtrade.data import cache as bar_cache
 from qtrade.data.adapters.akshare_adapter import AkshareAdapter
-from qtrade.data.adapters.base import DataAdapter, Quote
+from qtrade.data.adapters.base import (
+    QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
+    QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    DataAdapter,
+    Quote,
+)
 from qtrade.data.adapters.eastmoney_kline_adapter import EastMoneyKlineAdapter
 from qtrade.data.adapters.eastmoney_quote_adapter import EastMoneyQuoteAdapter
 from qtrade.data.loader import BAR_SOURCE_ATTR, BAR_STATUS_ATTR, BAR_WARNING_ATTR, DataLoader
@@ -46,6 +51,17 @@ class _CountingAdapter(DataAdapter):
         if self.fail:
             raise DataError("network down")
         return self.df
+
+
+class _ClosingAdapter(_CountingAdapter):
+    name = "closing"
+
+    def __init__(self, df: pd.DataFrame, quote: Quote, *, fail: bool = False) -> None:
+        super().__init__(df, fail=fail)
+        self.quote = quote
+
+    def fetch_quotes(self, symbols):
+        return {self.quote.symbol: self.quote} if self.quote.symbol in symbols else {}
 
 
 class _FailingQuoteAdapter(DataAdapter):
@@ -114,6 +130,26 @@ class _SecondQuoteAdapter(DataAdapter):
         }
 
 
+class _CaptureLog:
+    def __init__(self) -> None:
+        self.debugs: list[str] = []
+        self.infos: list[str] = []
+        self.warnings: list[str] = []
+
+    @staticmethod
+    def _render(message: str, args: tuple) -> str:
+        return message.format(*args)
+
+    def debug(self, message: str, *args) -> None:
+        self.debugs.append(self._render(message, args))
+
+    def info(self, message: str, *args) -> None:
+        self.infos.append(self._render(message, args))
+
+    def warning(self, message: str, *args) -> None:
+        self.warnings.append(self._render(message, args))
+
+
 class _MinuteFallbackAdapter(DataAdapter):
     name = "minute_fallback"
 
@@ -173,6 +209,136 @@ def test_network_failure_without_cache_raises(tmp_path):
         loader.get_daily_bars(sym, start="2024-01-01", end=date(2024, 9, 30))
 
 
+def test_refresh_daily_close_replaces_partial_unadjusted_intraday_bar():
+    sym = "000001.SZ"
+    trade_day = date(2026, 8, 7)
+    partial = pd.DataFrame([{
+        "date": pd.Timestamp(trade_day),
+        "open": 11.23,
+        "high": 11.26,
+        "low": 11.14,
+        "close": 11.17,
+        "volume": 32_990_700.0,
+        "amount": 368_945_677.71,
+        "symbol": sym,
+        "adjust": "none",
+    }])
+    quote = Quote(
+        symbol=sym,
+        price=11.19,
+        open=11.23,
+        high=11.26,
+        low=11.10,
+        prev_close=11.27,
+        volume=88_297_700.0,
+        amount=986_373_743.0,
+        ts=datetime(2026, 8, 7, 7, 0, 1),
+        fetched_at=datetime(2026, 8, 7, 7, 30),
+        source="closing",
+        stale_reason=QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    )
+    loader = DataLoader(adapters=[_ClosingAdapter(partial, quote)])
+
+    source = loader.refresh_daily_close(
+        sym,
+        trade_date=trade_day,
+        start=date(2026, 7, 1),
+        adjust="none",
+    )
+
+    final = bar_cache.load_bars(sym, start=trade_day, end=trade_day, adjust="none")
+    assert source == "closing_quote:closing"
+    assert len(final) == 1
+    assert final.iloc[0]["close"] == pytest.approx(11.19)
+    assert final.iloc[0]["low"] == pytest.approx(11.10)
+    assert final.iloc[0]["volume"] == pytest.approx(88_297_700.0)
+    assert final.iloc[0]["amount"] == pytest.approx(986_373_743.0)
+
+
+def test_refresh_daily_close_rejects_pre_close_quote_when_bar_refresh_fails():
+    sym = "000001.SZ"
+    trade_day = date(2026, 8, 7)
+    partial = pd.DataFrame([{
+        "date": pd.Timestamp(trade_day),
+        "open": 11.23,
+        "high": 11.26,
+        "low": 11.14,
+        "close": 11.17,
+        "volume": 32_990_700.0,
+        "amount": 368_945_677.71,
+        "symbol": sym,
+        "adjust": "qfq",
+    }])
+    bar_cache.save_bars(partial, sym)
+    pre_close = Quote(
+        symbol=sym,
+        price=11.18,
+        open=11.23,
+        high=11.26,
+        low=11.10,
+        prev_close=11.27,
+        volume=80_000_000.0,
+        amount=900_000_000.0,
+        ts=datetime(2026, 8, 7, 6, 59, 59),
+        fetched_at=datetime(2026, 8, 7, 7, 30),
+        source="closing",
+        stale_reason=QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    )
+    loader = DataLoader(adapters=[_ClosingAdapter(partial, pre_close, fail=True)])
+
+    with pytest.raises(DataError, match="daily close refresh unavailable"):
+        loader.refresh_daily_close(
+            sym,
+            trade_date=trade_day,
+            start=date(2026, 7, 1),
+        )
+
+    unchanged = bar_cache.load_bars(sym, start=trade_day, end=trade_day)
+    assert unchanged.iloc[0]["close"] == pytest.approx(11.17)
+    assert unchanged.iloc[0]["volume"] == pytest.approx(32_990_700.0)
+
+
+@pytest.mark.parametrize("adjust", ["qfq", "hfq"])
+def test_closing_quote_never_overwrites_adjusted_history(monkeypatch, adjust):
+    sym = "000001.SZ"
+    day = date(2026, 8, 7)
+    adjusted = _make_df(str(day), 1, sym)
+    adjusted["adjust"] = adjust
+    adjusted["close"] = 25.0
+    loader = DataLoader(adapters=[_CountingAdapter(adjusted)])
+    monkeypatch.setattr(loader, "get_quotes", lambda _: pytest.fail("Raw quote has no adjustment factor"))
+    assert loader.refresh_daily_close(sym, trade_date=day, adjust=adjust) == "daily_bars:counting"
+    saved = bar_cache.load_bars(sym, start=day, end=day, adjust=adjust)
+    assert saved.iloc[-1]["close"] == 25.0
+
+    loader.adapters[0].fail = True
+    with pytest.raises(DataError, match="daily close refresh unavailable"):
+        loader.refresh_daily_close(sym, trade_date=day, adjust=adjust)
+    pd.testing.assert_frame_equal(saved, bar_cache.load_bars(sym, start=day, end=day, adjust=adjust))
+
+
+def test_close_refresh_before_close_fails_before_io(monkeypatch):
+    loader = DataLoader(adapters=[])
+    monkeypatch.setattr("qtrade.data.loader.utcnow", lambda: datetime(2026, 8, 7, 6, 59))
+    monkeypatch.setattr(loader, "get_daily_bars", lambda *a, **kw: pytest.fail("Must not write partial data"))
+    with pytest.raises(DataError, match="market has not closed"):
+        loader.refresh_daily_close("000001", trade_date=date(2026, 8, 7))
+
+
+@pytest.mark.parametrize(("field", "value"), [("high", float("inf")), ("volume", float("nan")), ("amount", -1)])
+def test_closing_quote_rejects_invalid_numbers(field, value):
+    from qtrade.data.loader import _is_valid_closing_quote
+
+    values = dict(
+        symbol="000001.SZ", price=10.0, open=10.0, high=10.1, low=9.9, prev_close=10.0,
+        volume=1000.0, amount=10_000.0, source="test",
+        ts=datetime(2026, 8, 7, 7, 0), fetched_at=datetime(2026, 8, 7, 7, 30),
+        stale_reason=QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    )
+    values[field] = value
+    assert not _is_valid_closing_quote(Quote(**values), trade_date=date(2026, 8, 7))
+
+
 def test_get_quotes_falls_back_to_cached_close(tmp_path):
     """实时接口失败时，应该用本地最新一根 K 线的收盘价拼一个 Quote 返回。"""
     sym = "000001.SZ"
@@ -228,6 +394,89 @@ def test_akshare_small_quote_uses_single_symbol_endpoint(monkeypatch):
     q = quotes["000001.SZ"]
     assert q.price == 11.52
     assert q.volume == 1_234_500
+    assert q.stale_reason == QUOTE_STALE_MISSING_SOURCE_TIMESTAMP
+
+
+def test_get_quotes_prefers_fresh_quote_over_display_only_candidate():
+    sym = "000001.SZ"
+
+    class _Adapter(_CountingAdapter):
+        def __init__(self, name: str, *, stale_reason: str | None) -> None:
+            super().__init__(pd.DataFrame())
+            self.name = name
+            self.stale_reason = stale_reason
+
+        def fetch_quotes(self, symbols):
+            if sym not in symbols:
+                return {}
+            return {
+                sym: Quote(
+                    symbol=sym,
+                    price=10.5,
+                    open=10.4,
+                    high=10.6,
+                    low=10.3,
+                    prev_close=10.4,
+                    volume=1_000_000,
+                    amount=10_000_000,
+                    ts=pd.Timestamp.now().to_pydatetime(),
+                    source=self.name,
+                    stale_reason=self.stale_reason,
+                )
+            }
+
+    loader = DataLoader(
+        adapters=[
+            _Adapter("missing_timestamp", stale_reason=QUOTE_STALE_MISSING_SOURCE_TIMESTAMP),
+            _Adapter("verified_fresh", stale_reason=None),
+        ]
+    )
+
+    quote = loader.get_quotes([sym])[sym]
+
+    assert quote.source == "verified_fresh"
+    assert quote.stale_reason is None
+
+
+def test_get_quotes_prefers_timestamped_stale_quote_for_display():
+    sym = "000001.SZ"
+
+    class _Adapter(_CountingAdapter):
+        def __init__(self, name: str, stale_reason: str) -> None:
+            super().__init__(pd.DataFrame())
+            self.name = name
+            self.stale_reason = stale_reason
+
+        def fetch_quotes(self, symbols):
+            if sym not in symbols:
+                return {}
+            return {
+                sym: Quote(
+                    symbol=sym,
+                    price=10.5,
+                    open=10.4,
+                    high=10.6,
+                    low=10.3,
+                    prev_close=10.4,
+                    volume=1_000_000,
+                    amount=10_000_000,
+                    ts=pd.Timestamp.now().to_pydatetime(),
+                    source=self.name,
+                    stale_reason=self.stale_reason,
+                )
+            }
+
+    loader = DataLoader(
+        adapters=[
+            _Adapter("missing_timestamp", QUOTE_STALE_MISSING_SOURCE_TIMESTAMP),
+            _Adapter("timestamped_stale", QUOTE_STALE_SOURCE_TIMESTAMP_OLD),
+        ]
+    )
+
+    quote = loader.get_quotes([sym])[sym]
+
+    assert quote.source == "timestamped_stale"
+    assert quote.stale_reason == QUOTE_STALE_SOURCE_TIMESTAMP_OLD
 
 
 def test_akshare_small_quote_failure_skips_full_market_and_uses_cache(monkeypatch):
@@ -271,6 +520,42 @@ def test_quote_failure_enters_cooldown_and_uses_cache(tmp_path):
     assert first[sym].price == 20.0
     assert second[sym].price == 20.0
     assert adapter.quote_call_count == 1
+
+
+def test_quote_failure_logs_info_when_remaining_source_returns_direct_quote(monkeypatch):
+    from qtrade.data import loader as loader_module
+
+    capture = _CaptureLog()
+    monkeypatch.setattr(loader_module, "log", capture)
+    loader = DataLoader(adapters=[_FailingQuoteAdapter(), _PartialQuoteAdapter()])
+
+    quotes = loader.get_quotes(["000001"])
+
+    assert quotes["000001.SZ"].source == "partial_quote"
+    assert capture.warnings == []
+    assert len(capture.infos) == 1
+    assert "remaining sources returned direct quotes" in capture.infos[0]
+    assert "failed=failing_quote" in capture.infos[0]
+    assert "sources=partial_quote" in capture.infos[0]
+
+
+def test_quote_failure_logs_warning_only_when_coverage_is_degraded(monkeypatch):
+    from qtrade.data import loader as loader_module
+
+    sym = "000001.SZ"
+    bar_cache.save_bars(_make_df("2024-01-02", 100, sym), sym)
+    capture = _CaptureLog()
+    monkeypatch.setattr(loader_module, "log", capture)
+    loader = DataLoader(adapters=[_FailingQuoteAdapter()])
+
+    quotes = loader.get_quotes([sym])
+
+    assert quotes[sym].source == "cache_daily_close"
+    assert capture.infos == []
+    assert len(capture.warnings) == 1
+    assert "degraded quote coverage" in capture.warnings[0]
+    assert "direct=0/1" in capture.warnings[0]
+    assert "display_or_cache=1" in capture.warnings[0]
 
 
 def test_get_quotes_merges_multiple_realtime_adapters():
@@ -319,6 +604,66 @@ def test_15min_bars_fallback_to_resampled_5min(tmp_path):
     assert list(df["volume"]) == [600.0, 1500.0]
     cached = bar_cache.load_bars(sym, start=date(2026, 6, 23), end=date(2026, 6, 24), period="15min")
     assert len(cached) == 2
+
+
+def test_minute_refresh_skips_nonempty_source_missing_today(monkeypatch):
+    sym = "000001.SZ"
+    fixed_now = pd.Timestamp("2026-06-24 13:00").to_pydatetime()
+    monkeypatch.setattr(
+        "qtrade.data.loader.datetime",
+        type(
+            "_FixedDateTime",
+            (),
+            {
+                "now": staticmethod(lambda tz=None: fixed_now.replace(tzinfo=tz) if tz else fixed_now),
+            },
+        ),
+    )
+
+    def frame(day: str) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "date": pd.to_datetime([f"{day} 09:35"]),
+                "open": [10.0],
+                "high": [10.2],
+                "low": [9.9],
+                "close": [10.1],
+                "volume": [1_000.0],
+                "amount": [10_000.0],
+                "symbol": [sym],
+                "adjust": ["qfq"],
+            }
+        )
+
+    class _MinuteAdapter(DataAdapter):
+        def __init__(self, name: str, day: str) -> None:
+            self.name = name
+            self.day = day
+            self.calls = 0
+
+        def fetch_daily_bars(self, symbol, start, end, adjust: AdjustMode = "qfq"):
+            return pd.DataFrame()
+
+        def fetch_bars(self, symbol, start, end, adjust: AdjustMode = "qfq", period="daily"):
+            self.calls += 1
+            return frame(self.day)
+
+    stale = _MinuteAdapter("stale_minute", "2026-06-23")
+    fresh = _MinuteAdapter("fresh_minute", "2026-06-24")
+    loader = DataLoader(adapters=[stale, fresh])
+
+    bars = loader.get_bars(
+        sym,
+        start=date(2026, 6, 23),
+        end=date(2026, 6, 24),
+        period="5min",
+        force_refresh=True,
+    )
+
+    assert stale.calls == 1
+    assert fresh.calls == 1
+    assert bars.attrs[BAR_SOURCE_ATTR] == "fresh_minute"
+    assert bars.iloc[-1]["date"] == pd.Timestamp("2026-06-24 09:35")
 
 
 def test_15min_fallback_failure_preserves_original_15min_error(tmp_path):
@@ -402,6 +747,7 @@ def test_eastmoney_kline_adapter_parses_minute_response(monkeypatch):
     monkeypatch.setattr("requests.Session.get", fake_get)
 
     adapter = EastMoneyKlineAdapter(timeout_s=3)
+    assert adapter._session.trust_env is False
     df = adapter.fetch_bars("000001", date(2026, 6, 23), date(2026, 6, 23), period="5min")
 
     assert calls["params"]["secid"] == "0.000001"
@@ -514,6 +860,7 @@ def test_eastmoney_quote_adapter_parses_push2_response(monkeypatch):
     monkeypatch.setattr("requests.Session.get", fake_get)
 
     adapter = EastMoneyQuoteAdapter(timeout_s=3)
+    assert adapter._session.trust_env is False
     quotes = adapter.fetch_quotes(["000001", "600519"])
 
     assert calls["params"]["secids"] == "0.000001,1.600519"
@@ -521,4 +868,5 @@ def test_eastmoney_quote_adapter_parses_push2_response(monkeypatch):
     assert quotes["000001.SZ"].source == "eastmoney_quote"
     assert quotes["000001.SZ"].price == 11.52
     assert quotes["000001.SZ"].volume == 1_234_500
+    assert quotes["000001.SZ"].stale_reason == QUOTE_STALE_MISSING_SOURCE_TIMESTAMP
     assert quotes["600519.SH"].price == 1500.0

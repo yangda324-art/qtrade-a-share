@@ -1,0 +1,57 @@
+{
+  "schema": "retrospective_corporate_action_review_v1",
+  "usage": "audit_only_not_point_in_time_features",
+  "reference_notices": [],
+  "halt_notices": [
+    {
+      "code": "sh.603636",
+      "dates": ["2022-07-27", "2022-07-28", "2022-07-29", "2022-08-01", "2022-08-02"],
+      "file": "sh.603636_20220803.html",
+      "sha256": "fdaa466cc42158d9d68e02b3798d60ca70a4de7133bdf6f9832e7eb9569cbd4f",
+      "url": "https://epaper.cs.com.cn/zgzqb/html/2022-08/03/nw.D110000zgzqb_20220803_1-B056.htm",
+      "locator": "Issuer notice 2022-061: opening paragraphs and resumption paragraph; halt July 27, extension July 29, resume August 3",
+      "review": "Designated disclosure newspaper issuer notice. Retrospective validation only; no future resumption date supplied to strategy. SSE earlier PDF URL returned non-PDF and is not accepted evidence."
+    },
+    {
+      "code": "sz.002124",
+      "dates": ["2024-04-30"],
+      "file": "sz.002124_20240430.pdf",
+      "sha256": "9f31acc61386b163dcc9df752bbe6d22bdaadb127f5915b04876f5c7e0728084",
+      "url": "https://notice.10jqka.com.cn/api/pdf/61c37e8d7db0767a_1714409874/天邦食品：关于公司股票被实施其他风险警示暨停牌的公告.pdf",
+      "locator": "Issuer notice 2024-064 page 1, special notice 2 and section I.4",
+      "review": "Issuer PDF hosted on a third-party mirror: one-day halt April 30; resumes as ST on May 6. Raw ST flag becomes 1 on May 6, matching this notice."
+    },
+    {
+      "code": "sz.002645",
+      "dates": ["2020-01-15"],
+      "file": "sz.002645_20200115.pdf",
+      "sha256": "64799b7fa5ea8c20f5b447c16720b3cc75efb18d7a4be21710eae83b7944e327",
+      "url": "https://disc.static.szse.cn/disc/disk02/finalpage/2020-01-15/f0a6596f-4d0e-4c6a-a7c1-c75b4209f590.PDF",
+      "locator": "Issuer notice 2020-005 page 1, second substantive paragraph",
+      "review": "Exchange-hosted issuer notice explicitly starts suspension on January 15. This notice does not establish a resumption date."
+    }
+  ],
+  "timing_spot_checks": [
+    {
+      "code": "sz.300124",
+      "ex_date": "2021-06-04",
+      "record_date": "2021-06-03",
+      "cash_pay_date": "2021-06-04",
+      "bonus_listing_date": "2021-06-04",
+      "cash_per_share_before_tax": 0.36,
+      "share_multiplier": 1.5,
+      "file": "sz.300124_20210528.pdf",
+      "sha256": "1410e6f65d8dbcc802430b70bec57173cf36adf140162c82d311afeba0294a62",
+      "url": "https://static.cninfo.com.cn/finalpage/2021-05-28/1210123423.PDF",
+      "locator": "Issuer notice 2021-043: page 1 entitlement, page 2 sections III and V, page 3 section VI",
+      "review": "Ordinary unrestricted A-share holder; not self-paid controlling shareholders. Dates agree with archived vendor fields."
+    }
+  ],
+  "limitations": [
+    "78 event entitlements are cross-provider checked; payment and bonus listing dates generally come from BaoStock only, not two independent providers.",
+    "Only the listed timing spot check is primary-notice verified; remaining event timing is not certified.",
+    "sh.603351 2020-05-27 ex-date and 2020-05-28 bonus listing date remain vendor-sourced, not inferred equal. Primary implementation notice not retrieved in bounded search.",
+    "No announcement-time/PIT certification; notices are retrospective audit evidence, not strategy features.",
+    "No changes to raw bars, no exclusion of ST securities, no live orders, no LLM calls."
+  ]
+}

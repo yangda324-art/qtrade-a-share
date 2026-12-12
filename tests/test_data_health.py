@@ -65,7 +65,8 @@ class _FakeLoader:
         )
 
 
-def test_data_health_check_passes_with_live_quote_and_bars():
+def test_data_health_check_passes_with_live_quote_and_bars(monkeypatch):
+    monkeypatch.setattr("qtrade.data.adapters.base.realtime_session_reject_reason", lambda now=None: None)
     loader = _FakeLoader()
 
     report = run_data_health_check(
@@ -137,6 +138,20 @@ def test_data_health_warns_when_intraday_minute_bars_stop_yesterday():
 
     assert status == "WARN"
     assert "交易日分钟K线未包含今日数据" in note
+
+
+def test_intraday_coverage_waits_for_period_first_bar():
+    status, note = _coverage_status(
+        "15min",
+        start=date(2026, 6, 17),
+        end=date(2026, 6, 24),
+        first=datetime(2026, 6, 17, 9, 45),
+        last=datetime(2026, 6, 23, 15, 0),
+        now=datetime(2026, 6, 24, 9, 40),
+    )
+
+    assert status == "PASS"
+    assert note == ""
 
 
 def test_data_health_check_fails_on_missing_bars():

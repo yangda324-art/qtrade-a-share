@@ -1,0 +1,30 @@
+{
+  "schema": "retrospective_corporate_action_review_v1",
+  "usage": "audit_only_not_point_in_time_features",
+  "limitations": "Primary source documents were read retrospectively. URLs are reference evidence, not archived PDF hashes. This is not approval of all other events.",
+  "reference_notices": [
+    {
+      "code": "sz.000651",
+      "ex_date": "2021-08-23",
+      "actual_cash_per_share_before_tax": 3.0,
+      "actual_share_multiplier": 1.0,
+      "reference_cash_per_share": 2.784787,
+      "reference_share_multiplier": 1.0,
+      "url": "https://static.cninfo.com.cn/finalpage/2021-08-14/1210747699.PDF",
+      "locator": "Notice 2021-053, page 1: actual dividend; page 2: record, ex and payment dates; page 3: repurchase-account exclusion and reference-price formula."
+    }
+  ],
+  "timing_spot_checks": [
+    {"code": "sh.600020", "ex_date": "2024-05-28", "cash_pay_date": "2024-05-28", "actual_cash_per_share_before_tax": 0.149,
+     "url": "https://epaper.cs.com.cn/zgzqb/images/2024-05/22/B013/zqB01322.pdf", "locator": "Issuer notice 2024-033, record May 27; ex/payment May 28."},
+    {"code": "sh.600368", "ex_date": "2023-06-14", "cash_pay_date": "2023-06-14", "bonus_listing_date": "2023-06-14", "actual_cash_per_share_before_tax": 0.052, "bonus_per_share": 0.1,
+     "url": "https://epaper.cs.com.cn/zgzqb/images/2023-06/08/B008/zqB00808.pdf", "locator": "Issuer notice 2023-027; record June 13; ex, payment and share listing June 14."},
+    {"code": "sh.600368", "ex_date": "2024-06-20", "cash_pay_date": "2024-06-20", "bonus_listing_date": "2024-06-20", "actual_cash_per_share_before_tax": 0.107, "bonus_per_share": 0.3,
+     "url": "https://epaper.oss.zqrb.cn/images/2024-06/14/C7/zqrb20240614C7.pdf", "locator": "Issuer notice 2024-018; record June 19; ex, payment and share listing June 20."}
+  ],
+  "halt_notices": [
+    {"code": "sz.002336", "date": "2020-06-17", "decision": "retain_raw_row_block_execution",
+     "url": "https://disc.static.szse.cn/download/disc/disk02/finalpage/2020-06-17/15b3e189-9705-47b5-9522-ae678b62bc79.PDF",
+     "locator": "Issuer notice 2020-033, page 1: full-day halt June 17, resumption June 18; risk warning status changes from *ST to ST."}
+  ]
+}

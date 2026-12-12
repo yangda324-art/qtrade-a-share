@@ -27,6 +27,7 @@ from qtrade.persistence.models import (
     OrderType,
     TradeFill,
 )
+from qtrade.runtime.order_lifecycle import expire_day_limit_orders
 from qtrade.runtime.state import RunSession
 
 RiskCheck = Callable[[dict], tuple[bool, str | None]]
@@ -101,6 +102,7 @@ class PersistentLimitOrderManager:
 
     def match_open_orders(self, *, run: RunSession, prices: dict[str, float]) -> list[OrderRecord]:
         """用最新行情撮合当前 run 的未成交限价单。"""
+        self.expire_day_orders(run=run)
         if not prices:
             return []
 
@@ -114,17 +116,43 @@ class PersistentLimitOrderManager:
             if not self._is_marketable(side=row.side, limit_price=limit_price, price=mkt_price):
                 continue
 
-            if row.side == OrderSide.BUY:
-                run.account.unfreeze(
-                    self._buy_reserve(
-                        symbol=row.symbol,
-                        quantity=row.quantity,
-                        price=limit_price,
+            reserved_cash = (
+                self._buy_reserve(symbol=row.symbol, quantity=row.quantity, price=limit_price)
+                if row.side == OrderSide.BUY
+                else Decimal("0")
+            )
+            self._release_reserve(
+                run=run,
+                symbol=row.symbol,
+                side=row.side,
+                quantity=row.quantity,
+                reserved_cash=reserved_cash,
+            )
+
+            execution_price = self._execution_price(
+                side=row.side,
+                limit_price=limit_price,
+                market_price=mkt_price,
+            )
+            passed, reason = self.risk_check(
+                {
+                    "symbol": row.symbol,
+                    "side": row.side.value,
+                    "quantity": row.quantity,
+                    "order_type": OrderType.LIMIT.value,
+                    "limit_price": float(limit_price),
+                    "execution_price": float(execution_price),
+                    "final_check": True,
+                }
+            )
+            if not passed:
+                matched.append(
+                    self._reject_order(
+                        order_id=row.id,
+                        reason=f"final risk rejected: {reason or 'rejected'}",
                     )
                 )
-            else:
-                pos = run.account.positions.get(row.symbol)
-                pos.available = min(pos.quantity, pos.available + row.quantity)
+                continue
 
             result = self.broker.execute_order_at_price(
                 broker_order_id=row.broker_order_id,
@@ -132,10 +160,45 @@ class PersistentLimitOrderManager:
                 symbol=row.symbol,
                 side=row.side,
                 quantity=row.quantity,
-                price=limit_price,
+                price=execution_price,
             )
             matched.append(self._update_order(order_id=row.id, result=result))
         return matched
+
+    def expire_day_orders(
+        self,
+        *,
+        run: RunSession,
+        now=None,
+        force: bool = False,
+        reason: str = "DAY order expired",
+        symbols: set[str] | None = None,
+    ) -> list[OrderRecord]:
+        return expire_day_limit_orders(
+            run_id=self.run_id,
+            strategy_id=self.strategy_id,
+            symbols=symbols,
+            account=run.account,
+            fee_model=self.broker.fee_model,
+            now=now,
+            force=force,
+            reason=reason,
+        )
+
+    def cancel_open_orders(
+        self,
+        *,
+        run: RunSession,
+        symbols: set[str] | None = None,
+        reason: str,
+    ) -> list[OrderRecord]:
+        """取消 paper run 的未成交限价单并释放冻结资源。"""
+        return self.expire_day_orders(
+            run=run,
+            force=True,
+            reason=reason,
+            symbols=symbols,
+        )
 
     def open_symbols(self) -> set[str]:
         """当前 run 仍有未成交限价单的标的集合。"""
@@ -242,6 +305,15 @@ class PersistentLimitOrderManager:
             s.flush()
             return s.get(OrderRecord, order_id)
 
+    @staticmethod
+    def _reject_order(*, order_id: int, reason: str) -> OrderRecord:
+        with session_scope() as s:
+            order = s.get(OrderRecord, order_id)
+            order.status = OrderStatus.REJECTED
+            order.reject_reason = reason
+            s.flush()
+            return s.get(OrderRecord, order_id)
+
     def _buy_reserve(self, *, symbol: str, quantity: int, price: Decimal) -> Decimal:
         fees = self.broker.fee_model.calc(
             symbol=symbol,
@@ -256,3 +328,10 @@ class PersistentLimitOrderManager:
         if side == OrderSide.BUY:
             return price <= limit_price
         return price >= limit_price
+
+    @staticmethod
+    def _execution_price(*, side: OrderSide, limit_price: Decimal, market_price: Decimal) -> Decimal:
+        """限价单可以以更优价成交，但绝不能劣于限价。"""
+        if side == OrderSide.BUY:
+            return min(limit_price, market_price)
+        return max(limit_price, market_price)

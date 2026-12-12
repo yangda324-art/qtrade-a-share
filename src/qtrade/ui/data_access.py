@@ -12,10 +12,12 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from statistics import median
 
 from sqlalchemy import desc, select
 
+from qtrade.core.calendar import is_in_trading_session
 from qtrade.core.logging import get_logger
 from qtrade.core.time import utc_naive_to_market_time, utcnow
 from qtrade.persistence import session_scope
@@ -27,11 +29,27 @@ from qtrade.persistence.models import (
     StrategyRun,
     TickLog,
 )
+from qtrade.runtime.run_lock import RunProcessLock
 
 log = get_logger(__name__)
 
 _OPEN_ORDER_STATUSES = {"PENDING", "SUBMITTED", "PARTIAL"}
 _DEFAULT_TICK_STALE_SECONDS = 600.0
+_MANUAL_STRATEGY_IDS = {"manual_paper"}
+_MONITOR_MODES = {"paper", "live"}
+_TICK_LOG_MODES = {"paper", "live", "observe"}
+_RISK_ACTION_LABELS = {
+    "stop_loss": "止损",
+    "take_profit": "止盈",
+    "trailing_stop": "跟踪止损",
+}
+_RISK_ACTION_STATUS_LABELS = {
+    "placed": "已执行",
+    "t1_locked": "被 T+1 阻止",
+    "risk": "被风控拒绝",
+    "skipped": "已跳过",
+    "error": "执行异常",
+}
 
 
 @dataclass
@@ -41,34 +59,104 @@ class _Lot:
 
 
 def latest_active_run() -> dict:
-    """最近的活跃（未结束）运行；没有则返回最近一次结束的 run。
+    """默认监控 run；活跃自动策略优先于长期存在的手动模拟账户。
 
     ``demo_seed`` 只用于 UI 演示数据，不能长期遮挡真实 paper/live run。
     """
+    runs = monitor_runs(limit=50)
+    return runs[0] if runs else {}
+
+
+def monitor_runs(*, limit: int = 50) -> list[dict]:
+    """可在交易 UI 中选择的 paper/live run，按监控用途排序。"""
+    if limit <= 0:
+        return []
     try:
         with session_scope() as s:
-            run = s.scalars(
-                select(StrategyRun)
-                .where(StrategyRun.ended_at.is_(None), StrategyRun.strategy_id != "demo_seed")
-                .order_by(desc(StrategyRun.started_at))
-            ).first()
-            if not run:
-                run = s.scalars(
-                    select(StrategyRun).order_by(desc(StrategyRun.started_at))
-                ).first()
-            if not run:
-                return {}
-            return {
-                "run_id": run.id,
-                "run_uid": run.run_uid,
-                "strategy_id": run.strategy_id,
-                "mode": run.mode,
-                "started_at": utc_naive_to_market_time(run.started_at),
-                "ended_at": utc_naive_to_market_time(run.ended_at),
-            }
+            runs = _monitor_run_rows(s, limit=limit)
+            return [_run_dict(run) for run in runs[:limit]]
     except Exception as e:
-        log.warning("latest_active_run query failed: {}", e)
-        return {}
+        log.warning("monitor_runs query failed: {}", e)
+        return []
+
+
+def tick_log_runs(*, limit: int = 50) -> list[dict]:
+    """运行日志筛选列表；额外包含不产生订单的 observe run。"""
+    if limit <= 0:
+        return []
+    try:
+        with session_scope() as s:
+            runs = _monitor_run_rows(
+                s,
+                limit=limit,
+                modes=_TICK_LOG_MODES,
+            )
+            return [_run_dict(run) for run in runs[:limit]]
+    except Exception as e:
+        log.warning("tick_log_runs query failed: {}", e)
+        return []
+
+
+def _monitor_run_sort_key(run: StrategyRun) -> tuple:
+    is_manual = run.strategy_id in _MANUAL_STRATEGY_IDS
+    is_ended = run.ended_at is not None
+    if not is_ended and not is_manual:
+        priority = 0
+    elif not is_ended and is_manual:
+        priority = 1
+    elif not is_manual:
+        priority = 2
+    else:
+        priority = 3
+    return priority, -run.started_at.timestamp(), -run.id
+
+
+def _monitor_run_rows(
+    s,
+    *,
+    limit: int,
+    modes: set[str] | None = None,
+) -> list[StrategyRun]:
+    selected_modes = modes if modes is not None else _MONITOR_MODES
+    active = list(
+        s.scalars(
+            select(StrategyRun)
+            .where(
+                StrategyRun.ended_at.is_(None),
+                StrategyRun.strategy_id != "demo_seed",
+                StrategyRun.mode.in_(selected_modes),
+            )
+            .order_by(desc(StrategyRun.started_at))
+        ).all()
+    )
+    ended = list(
+        s.scalars(
+            select(StrategyRun)
+            .where(
+                StrategyRun.ended_at.is_not(None),
+                StrategyRun.strategy_id != "demo_seed",
+                StrategyRun.mode.in_(selected_modes),
+            )
+            .order_by(desc(StrategyRun.started_at))
+            .limit(limit)
+        ).all()
+    )
+    runs = active + ended
+    runs.sort(key=_monitor_run_sort_key)
+    return runs
+
+
+def _run_dict(run: StrategyRun) -> dict:
+    is_manual = run.strategy_id in _MANUAL_STRATEGY_IDS
+    return {
+        "run_id": run.id,
+        "run_uid": run.run_uid,
+        "strategy_id": run.strategy_id,
+        "mode": run.mode,
+        "kind": "manual" if is_manual else "automated",
+        "started_at": utc_naive_to_market_time(run.started_at),
+        "ended_at": utc_naive_to_market_time(run.ended_at),
+    }
 
 
 def all_active_runs(*, modes: list[str] | None = None) -> list[dict]:
@@ -434,26 +522,25 @@ def latest_account_snapshot(run_id: int) -> dict:
 
 
 def latest_positions(run_id: int) -> list[dict]:
-    """每个 symbol 的最新持仓快照（quantity > 0）。"""
+    """最新账户快照同一时点的持仓（quantity > 0）。"""
     try:
         with session_scope() as s:
-            symbols = [
-                row[0] for row in s.execute(
-                    select(PositionSnapshot.symbol)
-                    .where(PositionSnapshot.run_id == run_id)
-                    .distinct()
+            account = s.scalars(
+                select(AccountSnapshot)
+                .where(AccountSnapshot.run_id == run_id)
+                .order_by(desc(AccountSnapshot.ts))
+            ).first()
+            if account is None:
+                return []
+            positions = s.scalars(
+                select(PositionSnapshot).where(
+                    PositionSnapshot.run_id == run_id,
+                    PositionSnapshot.ts == account.ts,
+                    PositionSnapshot.quantity > 0,
                 )
-            ]
-            out: list[dict] = []
-            for sym in symbols:
-                p = s.scalars(
-                    select(PositionSnapshot)
-                    .where(PositionSnapshot.run_id == run_id, PositionSnapshot.symbol == sym)
-                    .order_by(desc(PositionSnapshot.ts))
-                ).first()
-                if not p or p.quantity <= 0:
-                    continue
-                out.append({
+            ).all()
+            return [
+                {
                     "symbol": p.symbol,
                     "quantity": p.quantity,
                     "available": p.available_quantity,
@@ -462,8 +549,9 @@ def latest_positions(run_id: int) -> list[dict]:
                     "market_value": float(p.market_value),
                     "unrealized_pnl": float(p.unrealized_pnl),
                     "ts": utc_naive_to_market_time(p.ts),
-                })
-            return out
+                }
+                for p in positions
+            ]
     except Exception as e:
         log.warning("latest_positions failed: {}", e)
         return []
@@ -636,14 +724,24 @@ def recent_tick_logs(run_id: int | None = None, *, limit: int = 100) -> list[dic
             if run_id is not None:
                 stmt = stmt.where(TickLog.run_id == run_id)
             rows = s.scalars(stmt).all()
+            run_ids = {row.run_id for row in rows if row.run_id is not None}
+            run_modes = dict(
+                s.execute(
+                    select(StrategyRun.id, StrategyRun.mode).where(
+                        StrategyRun.id.in_(run_ids)
+                    )
+                ).all()
+            ) if run_ids else {}
             out = []
             for row in rows:
                 per_symbol = row.per_symbol_json or []
                 errors = row.errors_json or []
+                risk_events = _risk_events_from_tick(row)
                 out.append(
                     {
                         "id": row.id,
                         "run_id": row.run_id,
+                        "mode": run_modes.get(row.run_id),
                         "strategy_id": row.strategy_id,
                         "ts": utc_naive_to_market_time(row.ts),
                         "quotes_count": row.quotes_count,
@@ -658,7 +756,16 @@ def recent_tick_logs(run_id: int | None = None, *, limit: int = 100) -> list[dic
                         "symbols": row.symbols_json or [],
                         "per_symbol": per_symbol,
                         "errors": errors,
-                        "latest_reason": _latest_tick_reason(per_symbol, errors),
+                        "system_error_count": sum(
+                            1 for error in errors
+                            if not _is_expected_risk_error(str(error))
+                        ),
+                        "risk_events": risk_events,
+                        "latest_reason": _latest_tick_reason(
+                            per_symbol,
+                            errors,
+                            risk_events=risk_events,
+                        ),
                     }
                 )
             return out
@@ -667,8 +774,36 @@ def recent_tick_logs(run_id: int | None = None, *, limit: int = 100) -> list[dic
         return []
 
 
-def _latest_tick_reason(per_symbol: list, errors: list) -> str:
+def recent_risk_events(
+    run_id: int | None = None,
+    *,
+    limit: int = 20,
+    tick_limit: int = 200,
+) -> list[dict]:
+    """返回最近的结构化盘中风控事件，供总览和运行日志复用。"""
+    if limit <= 0 or tick_limit <= 0:
+        return []
+    try:
+        with session_scope() as s:
+            stmt = select(TickLog).order_by(desc(TickLog.ts)).limit(tick_limit)
+            if run_id is not None:
+                stmt = stmt.where(TickLog.run_id == run_id)
+            ticks = list(s.scalars(stmt).all())
+            return _risk_events_from_ticks(ticks, limit=limit)
+    except Exception as e:
+        log.warning("recent_risk_events failed: {}", e)
+        return []
+
+
+def _latest_tick_reason(
+    per_symbol: list,
+    errors: list,
+    *,
+    risk_events: list[dict] | None = None,
+) -> str:
     """提取 tick 表格用的一句话原因，完整细节仍保留在详情 JSON。"""
+    if risk_events and risk_events[0].get("type") != "order_rejection":
+        return _compact_reason(str(risk_events[0]["summary"]))
     for item in per_symbol:
         if not isinstance(item, dict):
             continue
@@ -686,6 +821,207 @@ def _latest_tick_reason(per_symbol: list, errors: list) -> str:
     return "-"
 
 
+def _risk_events_from_ticks(ticks: list[TickLog], *, limit: int) -> list[dict]:
+    events: list[dict] = []
+    seen: set[tuple] = set()
+    for tick in ticks:
+        for event in _risk_events_from_tick(tick):
+            key = (
+                event["type"],
+                event.get("symbol"),
+                event.get("status"),
+                event.get("detail"),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            events.append(event)
+            if len(events) >= limit:
+                return events
+    return events
+
+
+def _risk_events_from_tick(tick: TickLog) -> list[dict]:
+    return _risk_events_from_payload(
+        ts=utc_naive_to_market_time(tick.ts),
+        run_id=tick.run_id,
+        strategy_id=tick.strategy_id,
+        per_symbol=tick.per_symbol_json or [],
+        errors=tick.errors_json or [],
+    )
+
+
+def _risk_events_from_payload(
+    *,
+    ts,
+    run_id: int | None,
+    strategy_id: str,
+    per_symbol: list,
+    errors: list,
+) -> list[dict]:
+    events: list[dict] = []
+    for raw_error in errors:
+        message = str(raw_error)
+        if message.startswith("account_risk["):
+            marker_end = message.find("]: ")
+            rule = message[len("account_risk["):marker_end] if marker_end >= 0 else "unknown"
+            detail = message[marker_end + 3:] if marker_end >= 0 else message
+            events.append(
+                _risk_event(
+                    ts=ts,
+                    run_id=run_id,
+                    strategy_id=strategy_id,
+                    event_type="account_circuit",
+                    label="账户熔断",
+                    status="triggered",
+                    severity="error",
+                    summary=f"账户熔断：{detail}",
+                    detail=detail,
+                    rule=rule,
+                )
+            )
+        elif message.startswith("account_risk_cancelled_limits:"):
+            count = _trailing_int(message)
+            events.append(
+                _risk_event(
+                    ts=ts,
+                    run_id=run_id,
+                    strategy_id=strategy_id,
+                    event_type="limit_release",
+                    label="挂单释放",
+                    status="released",
+                    severity="warning",
+                    summary=f"账户熔断已释放 {count} 笔挂单",
+                    detail=message,
+                    count=count,
+                )
+            )
+
+    for item in per_symbol:
+        if not isinstance(item, dict):
+            continue
+        symbol = str(item.get("symbol") or "-")
+        action = item.get("risk_action")
+        if isinstance(action, dict):
+            action_type = str(action.get("type") or "position_risk")
+            status = str(action.get("status") or "triggered")
+            label = _RISK_ACTION_LABELS.get(action_type, "持仓风控")
+            status_label = _RISK_ACTION_STATUS_LABELS.get(status, status)
+            quantity = _safe_int(action.get("quantity"))
+            detail = str(action.get("result_reason") or action.get("reason") or "-")
+            events.append(
+                _risk_event(
+                    ts=ts,
+                    run_id=run_id,
+                    strategy_id=strategy_id,
+                    event_type=action_type,
+                    label=label,
+                    status=status,
+                    severity=("info" if status == "placed" else "warning"),
+                    summary=f"{label}{status_label} · {symbol} x{quantity}",
+                    detail=detail,
+                    symbol=symbol,
+                    quantity=quantity,
+                )
+            )
+
+        cancelled_count = _safe_int(item.get("cancelled_limit_orders"))
+        if cancelled_count > 0:
+            events.append(
+                _risk_event(
+                    ts=ts,
+                    run_id=run_id,
+                    strategy_id=strategy_id,
+                    event_type="limit_release",
+                    label="挂单释放",
+                    status="released",
+                    severity="warning",
+                    summary=f"持仓风控已释放 {cancelled_count} 笔挂单 · {symbol}",
+                    detail="风险退出优先于原未成交限价单",
+                    symbol=symbol,
+                    count=cancelled_count,
+                )
+            )
+
+        if not isinstance(action, dict):
+            for issue in item.get("order_rejections") or []:
+                if not isinstance(issue, dict):
+                    continue
+                quantity = _safe_int(issue.get("quantity"))
+                detail = str(issue.get("reason") or "风控拒绝")
+                events.append(
+                    _risk_event(
+                        ts=ts,
+                        run_id=run_id,
+                        strategy_id=strategy_id,
+                        event_type="order_rejection",
+                        label="风控拒单",
+                        status="rejected",
+                        severity="warning",
+                        summary=(
+                            f"风控拒单 · {symbol} {issue.get('action') or '-'} x{quantity}"
+                        ),
+                        detail=detail,
+                        symbol=symbol,
+                        quantity=quantity,
+                    )
+                )
+    return events
+
+
+def _risk_event(
+    *,
+    ts,
+    run_id: int | None,
+    strategy_id: str,
+    event_type: str,
+    label: str,
+    status: str,
+    severity: str,
+    summary: str,
+    detail: str,
+    **extra,
+) -> dict:
+    return {
+        "ts": ts,
+        "run_id": run_id,
+        "strategy_id": strategy_id,
+        "type": event_type,
+        "label": label,
+        "status": status,
+        "severity": severity,
+        "summary": summary,
+        "detail": detail,
+        **extra,
+    }
+
+
+def _trailing_int(message: str) -> int:
+    try:
+        return int(message.rsplit(":", 1)[-1].strip())
+    except ValueError:
+        return 0
+
+
+def _safe_int(value) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _is_expected_risk_error(message: str) -> bool:
+    return message.startswith(
+        (
+            "account_risk[",
+            "account_risk_cancelled_limits:",
+            "risk_exit[",
+            "risk[",
+            "limit_final_reject[",
+        )
+    )
+
+
 def _compact_reason(reason: str, *, limit: int = 72) -> str:
     reason = " ".join(reason.split())
     if len(reason) <= limit:
@@ -698,6 +1034,7 @@ def paper_run_health(
     *,
     tick_limit: int = 20,
     order_limit: int = 50,
+    now: datetime | None = None,
 ) -> dict:
     """模拟盘健康摘要。
 
@@ -733,26 +1070,65 @@ def paper_run_health(
                 .order_by(desc(AccountSnapshot.ts))
             ).first()
 
+            reference_now = now or utcnow()
+            market_now = utc_naive_to_market_time(reference_now)
             latest_tick = ticks[0] if ticks else None
-            latest_tick_age = _age_from_utc(latest_tick.ts) if latest_tick else None
+            latest_risk_events = _risk_events_from_tick(latest_tick) if latest_tick else []
+            latest_tick_age = (
+                _age_from_utc(latest_tick.ts, now=reference_now) if latest_tick else None
+            )
             stale_after = _estimated_tick_stale_threshold_seconds(ticks)
-            order_counts = Counter(order.status.value for order in orders)
-            risk_rejected_total = sum(t.risk_rejected for t in ticks)
-            error_total = sum(len(t.errors_json or []) for t in ticks)
-            status, status_text, severity = _paper_health_status(
+            is_manual = run.strategy_id in _MANUAL_STRATEGY_IDS
+            process = _run_process_status(
                 run=run,
+                is_manual=is_manual,
+                reference_now=reference_now,
+            )
+            runtime_state, runtime_text, runtime_severity = _paper_runtime_state(
+                run=run,
+                is_manual=is_manual,
                 latest_tick=latest_tick,
                 latest_tick_age=latest_tick_age,
                 stale_after=stale_after,
+                market_now=market_now,
+                reference_now=reference_now,
+                process_status=process["status"],
+            )
+            order_counts = Counter(order.status.value for order in orders)
+            risk_rejected_total = sum(t.risk_rejected for t in ticks)
+            error_total = sum(len(t.errors_json or []) for t in ticks)
+            system_error_total = sum(
+                1
+                for tick in ticks
+                for error in (tick.errors_json or [])
+                if not _is_expected_risk_error(str(error))
+            )
+            risk_events = _risk_events_from_ticks(list(ticks), limit=5)
+            account_circuit_active = bool(
+                latest_tick
+                and any(
+                    str(error).startswith("account_risk[")
+                    for error in (latest_tick.errors_json or [])
+                )
+            )
+            status, status_text, severity = _paper_health_status(
+                runtime_state=runtime_state,
+                is_manual=is_manual,
+                latest_tick=latest_tick,
                 rejected_order_count=order_counts.get("REJECTED", 0),
                 risk_rejected_total=risk_rejected_total,
-                error_total=error_total,
+                system_error_total=system_error_total,
+                account_circuit_active=account_circuit_active,
             )
 
             return {
                 "status": status,
                 "status_text": status_text,
                 "severity": severity,
+                "runtime_state": runtime_state,
+                "runtime_text": runtime_text,
+                "runtime_severity": runtime_severity,
+                "process": process,
                 "run": {
                     "run_id": run.id,
                     "run_uid": run.run_uid,
@@ -776,10 +1152,14 @@ def paper_run_health(
                 "latest_reason": _latest_tick_reason(
                     latest_tick.per_symbol_json or [],
                     latest_tick.errors_json or [],
+                    risk_events=latest_risk_events,
                 ) if latest_tick else "-",
                 "window_ticks": len(ticks),
                 "risk_rejected_total": risk_rejected_total,
                 "error_total": error_total,
+                "system_error_total": system_error_total,
+                "risk_events": risk_events,
+                "latest_risk_event": risk_events[0] if risk_events else None,
                 "orders_placed_total": sum(t.orders_placed for t in ticks),
                 "strategy_skipped_total": sum(t.strategy_skipped for t in ticks),
                 "recent_order_count": len(orders),
@@ -797,18 +1177,12 @@ def paper_run_health(
 def _load_run_for_health(s, run_id: int | None) -> StrategyRun | None:
     if run_id is not None:
         return s.get(StrategyRun, run_id)
-    run = s.scalars(
-        select(StrategyRun)
-        .where(StrategyRun.ended_at.is_(None), StrategyRun.strategy_id != "demo_seed")
-        .order_by(desc(StrategyRun.started_at))
-    ).first()
-    if run:
-        return run
-    return s.scalars(select(StrategyRun).order_by(desc(StrategyRun.started_at))).first()
+    runs = _monitor_run_rows(s, limit=50)
+    return runs[0] if runs else None
 
 
-def _age_from_utc(ts) -> float:
-    return max((utcnow() - ts).total_seconds(), 0.0)
+def _age_from_utc(ts: datetime, *, now: datetime | None = None) -> float:
+    return max(((now or utcnow()) - ts).total_seconds(), 0.0)
 
 
 def _estimated_tick_stale_threshold_seconds(rows: list[TickLog]) -> float:
@@ -816,7 +1190,7 @@ def _estimated_tick_stale_threshold_seconds(rows: list[TickLog]) -> float:
     ordered_ts = sorted((row.ts for row in rows if row.ts), reverse=True)
     for newer, older in zip(ordered_ts, ordered_ts[1:], strict=False):
         gap = (newer - older).total_seconds()
-        if 0 < gap < 86_400:
+        if 0 < gap <= 3_600:
             gaps.append(gap)
     if not gaps:
         return _DEFAULT_TICK_STALE_SECONDS
@@ -851,21 +1225,35 @@ def _account_snapshot_dict(snap: AccountSnapshot | None) -> dict:
 
 def _paper_health_status(
     *,
-    run: StrategyRun,
+    runtime_state: str,
+    is_manual: bool,
     latest_tick: TickLog | None,
-    latest_tick_age: float | None,
-    stale_after: float,
     rejected_order_count: int,
     risk_rejected_total: int,
-    error_total: int,
+    system_error_total: int,
+    account_circuit_active: bool,
 ) -> tuple[str, str, str]:
-    if run.ended_at is not None:
+    if runtime_state == "ENDED":
         return "ENDED", "已停止", "muted"
+    if is_manual:
+        if system_error_total > 0:
+            return "ERROR", "手动账户有错误", "error"
+        if risk_rejected_total > 0 or rejected_order_count > 0:
+            return "RISK_REJECTED", "手动账户有风控/订单拦截", "warning"
+        return "MANUAL_ACCOUNT", "手动模拟账户", "muted"
+    if account_circuit_active:
+        return "ACCOUNT_CIRCUIT", "账户熔断", "error"
+    if runtime_state == "PROCESS_OFFLINE":
+        return "PROCESS_OFFLINE", "后台进程未运行", "error"
+    if runtime_state == "MARKET_CLOSED":
+        return "MARKET_CLOSED", "休市待机", "muted"
     if latest_tick is None:
-        return "WAITING_TICK", "等待 tick", "warning"
-    if latest_tick_age is not None and latest_tick_age > stale_after:
+        if runtime_state == "NO_TICK":
+            return "NO_TICK", "未检测到 tick", "warning"
+        return "WAITING_TICK", "等待首个 tick", "warning"
+    if runtime_state in {"STALE", "STALLED"}:
         return "STALE_TICK", "tick 停滞", "warning"
-    if error_total > 0:
+    if system_error_total > 0:
         return "ERROR", "tick 有错误", "error"
     if latest_tick.quotes_count <= 0:
         return "NO_QUOTES", "无行情", "warning"
@@ -876,6 +1264,78 @@ def _paper_health_status(
     if risk_rejected_total > 0 or rejected_order_count > 0:
         return "RISK_REJECTED", "有风控/订单拦截", "warning"
     return "OK", "运行正常", "ok"
+
+
+def _paper_runtime_state(
+    *,
+    run: StrategyRun,
+    is_manual: bool,
+    latest_tick: TickLog | None,
+    latest_tick_age: float | None,
+    stale_after: float,
+    market_now: datetime | None,
+    reference_now: datetime,
+    process_status: str,
+) -> tuple[str, str, str]:
+    if run.ended_at is not None:
+        return "ENDED", "已结束", "muted"
+    if is_manual:
+        return "MANUAL_ACCOUNT", "手动账户", "muted"
+    if process_status in {"OFFLINE", "RELEASED"}:
+        return "PROCESS_OFFLINE", "后台进程未运行", "error"
+    in_trading_session = bool(
+        market_now is not None and is_in_trading_session(market_now)
+    )
+    fresh_threshold = stale_after if in_trading_session else min(stale_after, 60.0)
+    if latest_tick is not None and (
+        latest_tick_age is None or latest_tick_age <= fresh_threshold
+    ):
+        return "RUNNING", "tick 正常", "ok"
+    if process_status == "ONLINE":
+        if not in_trading_session:
+            return "MARKET_CLOSED", "进程在线，休市待机", "ok"
+        if latest_tick is None:
+            return "WAITING_TICK", "进程在线，等待首个 tick", "warning"
+        return "STALLED", "进程在线，tick 已停滞", "warning"
+    if market_now is not None and not in_trading_session:
+        return "MARKET_CLOSED", "休市，等待开盘", "muted"
+    if latest_tick is None:
+        started_age = _age_from_utc(run.started_at, now=reference_now)
+        if started_age <= stale_after:
+            return "WAITING_TICK", "等待首个 tick", "warning"
+        return "NO_TICK", "未检测到 tick", "warning"
+    return "STALE", "tick 已停滞", "warning"
+
+
+def _run_process_status(
+    *,
+    run: StrategyRun,
+    is_manual: bool,
+    reference_now: datetime,
+) -> dict:
+    if is_manual:
+        return {"status": "NOT_APPLICABLE", "pid": None, "heartbeat_age_seconds": None}
+    if run.ended_at is not None:
+        return {"status": "ENDED", "pid": None, "heartbeat_age_seconds": None}
+    inspected = RunProcessLock(strategy_id=run.strategy_id, mode=run.mode).inspect()
+    metadata = inspected.get("metadata") or {}
+    heartbeat_age = None
+    raw_heartbeat = metadata.get("heartbeat_at")
+    if raw_heartbeat:
+        try:
+            heartbeat = datetime.fromisoformat(str(raw_heartbeat))
+            if heartbeat.tzinfo is not None:
+                heartbeat = heartbeat.astimezone(timezone.utc).replace(tzinfo=None)
+            heartbeat_age = max((reference_now - heartbeat).total_seconds(), 0.0)
+        except (TypeError, ValueError):
+            heartbeat_age = None
+    return {
+        "status": str(inspected.get("status") or "UNKNOWN"),
+        "pid": metadata.get("pid"),
+        "heartbeat_age_seconds": heartbeat_age,
+        "acquired_at": metadata.get("acquired_at"),
+        "heartbeat_at": raw_heartbeat,
+    }
 
 
 def market_data_quality(run_id: int | None = None, *, limit: int = 20) -> dict:

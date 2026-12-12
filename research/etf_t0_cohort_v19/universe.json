@@ -1,0 +1,90 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v18/universe.json",
+  "selection": [
+    "按冻结口径为尚无合格代表的基准试采，不重复计入已有指数。",
+    "港股主题及科创债分别标记；在已取得明确不合格的分段后停止该标的采集。"
+  ],
+  "rule_sources": {
+    "SZSE_fund_day_turnover": "https://www.szse.cn/www/investor/warning/t20210104_584079.html",
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159365.SZ",
+      "name": "富国恒指港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒指港股通指数",
+      "listed_on": "2025-06-30",
+      "reason": "对已否决的沪市候选试同基准深市代表；不是完整恒生指数。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/www/disclosure/notice/fund/t20250625_614510.html", "https://static.cninfo.com.cn/finalpage/2026-08-27/1225511373.PDF"]
+    },
+    {
+      "symbol": "520890.SH",
+      "name": "华泰柏瑞恒生港股通高股息低波动 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通高股息低波动指数",
+      "listed_on": "2024-09-20",
+      "reason": "该恒生基准仍无合格代表；对应不同于已入库标普低波红利的标的。",
+      "t0_evidence": "SSE cross-border ETF rule and issuer disclosure.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-18/520890_20260318_W4WK.pdf"]
+    },
+    {
+      "symbol": "159266.SZ",
+      "name": "永赢中证港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通央企红利指数",
+      "listed_on": "2025-08-01",
+      "reason": "试尚未归档的央企红利指数的另一只较早上市产品。",
+      "t0_evidence": "SZSE cross-border ETF rule and issuer disclosure of the Hong Kong Connect benchmark.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-06-30/1225397538.PDF"]
+    },
+    {
+      "symbol": "159210.SZ",
+      "name": "汇添富中证港股通汽车产业主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数",
+      "benchmark_id": "931239",
+      "listed_on": "2025-06-04",
+      "reason": "为无合格代表的中证港股通汽车产业主题指数试另一产品。",
+      "t0_evidence": "SZSE cross-border ETF rule and issuer listing notice.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2025-05-29/1223712908.PDF"]
+    },
+    {
+      "symbol": "551030.SH",
+      "name": "鹏华上证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "补试上证科创债指数，不同于此前中证科创债候选。",
+      "t0_evidence": "SSE bond ETF rule and issuer listing and product documents.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-07-14/551030_20250714_955L.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-06-05/551030_20260605_GALL.pdf"]
+    }
+  ],
+  "new_documentary_exclusions": [
+    {
+      "symbol": "520850.SH",
+      "date": "2026-01-19",
+      "reason": "仅在研究起点之后上市，不可能覆盖冻结的完整区间。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-19/520850_20260519_ZYYH.pdf"
+    },
+    {
+      "symbol": "159143.SZ",
+      "date": "2026-01-12",
+      "reason": "仅在研究起点之后上市，不可能覆盖冻结的完整区间。",
+      "source": "https://pdf.dfcfw.com/pdf/H2_AN202601071816535380_1.pdf"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "smc_signal_funnel_v1",
+  "parent_protocol_sha256": "5f31664ec37d450934faa7c34cd7de2d128df11f43b1701897144ef897c648c4",
+  "periods": {
+    "train": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "validation": [
+      "2023-01-03",
+      "2023-12-29"
+    ],
+    "test": [
+      "2024-01-02",
+      "2024-12-31"
+    ]
+  },
+  "original_result_sha256": {
+    "research/smc_parameter_search_v1/run_01/train/d5_b50.json": "14f6768fa495bdb7fe0cd8612a95da4ff9aae11c844d5966e6ef74411e5d18a7",
+    "research/smc_parameter_search_v1/run_01/validation/d5_b50.json": "075c8070013a688c2bb7a07f35aeb35bc6b5b296562cab342a23db7b8aa9b759",
+    "research/smc_parameter_search_v1/run_01/test/d5_b50.json": "c9a152caac9aaf2dc845e05da767a0bbb4c2e148b09076e970f2b018d7ff60ea"
+  },
+  "code_sha256": {
+    "src/qtrade/strategies/research_smc_trace.py": "f1f4c3887d5fae6d5d4bc760653abbf48feab0d26ccc0e08e4bc2d593b24e586",
+    "src/qtrade/backtest/smc_signal_funnel.py": "6629ecf15443a577ea9393fdfb010d90ebb0f8875677001f084c8ab3f8f7f773",
+    "scripts/study_smc_signal_funnel.py": "265c53bed0d9af5592e6953933b5fe4da0fefee4dcf7c293850c6eb62836b729",
+    "tests/test_smc_signal_funnel.py": "92b1cc2dee0a97dffb32cbe4c911fc64655081b9d53a823148261d137c529af6",
+    "research/smc_signal_funnel_v1/PROTOCOL.md": "9bbdc86ebbd4db62c4eaa3128c55c67368c5da75a31179310acd97562a8295e5"
+  },
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "max_symbols": 100,
+    "max_rows": 150000,
+    "cpu_seconds": 180,
+    "file_mib": 32
+  },
+  "strategy_changes": false,
+  "parameter_search": false,
+  "account_backtests": 0,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "read_2025_prices": false
+}

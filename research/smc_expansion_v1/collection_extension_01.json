@@ -1,0 +1,59 @@
+{
+  "batches": [
+    {
+      "batch": 2,
+      "raw_responses": 20,
+      "unavailable": [],
+      "strict_checked": 16,
+      "raw_issue_codes": [
+        "sz.000875",
+        "sz.002141",
+        "sz.002377",
+        "sh.603661"
+      ],
+      "measurement": {
+        "seconds": 180.273,
+        "workers": 1,
+        "numeric_threads": 1,
+        "parent_peak_rss_mib": 42.609,
+        "child_peak_rss_mib": 98.062
+      }
+    },
+    {
+      "batch": 3,
+      "raw_responses": 15,
+      "unavailable": [
+        "sz.002271",
+        "sz.002196",
+        "sh.688028",
+        "sz.000975",
+        "sh.600162"
+      ],
+      "strict_checked": 12,
+      "raw_issue_codes": [
+        "sz.300807",
+        "sz.000791",
+        "sz.002220",
+        "sz.002271",
+        "sz.002196",
+        "sh.688028",
+        "sz.000975",
+        "sh.600162"
+      ],
+      "measurement": {
+        "seconds": 271.205,
+        "workers": 1,
+        "numeric_threads": 1,
+        "parent_peak_rss_mib": 44.75,
+        "child_peak_rss_mib": 98.062
+      }
+    }
+  ],
+  "seconds": 452.584,
+  "workers": 1,
+  "strategy_run": false,
+  "llm_calls": 0,
+  "read_2025_prices": false,
+  "protected_files": 2265,
+  "changed": []
+}

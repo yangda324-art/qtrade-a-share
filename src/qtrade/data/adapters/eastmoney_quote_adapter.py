@@ -13,7 +13,12 @@ import requests
 
 from qtrade.core.exceptions import DataError
 from qtrade.core.time import utcnow
-from qtrade.data.adapters.base import DataAdapter, Quote
+from qtrade.data.adapters.base import (
+    QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
+    DataAdapter,
+    Quote,
+)
+from qtrade.data.http import create_market_data_session
 from qtrade.data.schema import AdjustMode, normalize_symbol, split_symbol
 
 _EASTMONEY_QUOTE_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get"
@@ -38,9 +43,14 @@ class EastMoneyQuoteAdapter(DataAdapter):
 
     name = "eastmoney_quote"
 
-    def __init__(self, *, timeout_s: float = 5.0) -> None:
+    def __init__(
+        self,
+        *,
+        timeout_s: float = 5.0,
+        session: requests.Session | None = None,
+    ) -> None:
         self.timeout_s = timeout_s
-        self._session = requests.Session()
+        self._session = session or create_market_data_session()
 
     def fetch_daily_bars(
         self,
@@ -108,6 +118,7 @@ class EastMoneyQuoteAdapter(DataAdapter):
                 amount=_num(row.get("f6")),
                 ts=ts,
                 fetched_at=ts,
+                stale_reason=QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
                 source=self.name,
             )
         return out

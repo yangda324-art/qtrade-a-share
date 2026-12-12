@@ -1,0 +1,132 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v10/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159726.SZ",
+      "name": "华夏恒生港股通中国内地企业红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通中国内地企业红利指数",
+      "listed_on": "2021-11-23",
+      "reason": "不同于恒生港股通红利和港股央企红利。2026 年 2 月与 9 月两次名称调整留档。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20211118_589670.html",
+        "https://static.cninfo.com.cn/finalpage/2026-01-30/1224955399.PDF",
+        "https://static.cninfo.com.cn/finalpage/2026-10-27/1225624301.PDF"
+      ]
+    },
+    {
+      "symbol": "513990.SH",
+      "name": "招商上证港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "上证港股通指数",
+      "listed_on": "2020-08-18",
+      "reason": "上证港股通宽基，与恒生宽基、中证港股通 50 分开。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-01/513990_20250801_LMA7.pdf"
+      ]
+    },
+    {
+      "symbol": "513920.SH",
+      "name": "华安恒生港股通中国央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通中国央企红利指数",
+      "listed_on": "2024-01-05",
+      "reason": "选择恒生央企红利，与中证国新央企红利指数分开。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.stcn.com/xinpi/jg-detail.html?id=3678152",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-01-05/513920_20240105_1E8Q.pdf",
+        "https://www.huaan.com.cn/funds/513920/index.shtml"
+      ]
+    },
+    {
+      "symbol": "513810.SH",
+      "name": "华夏中证香港内地国有企业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证香港内地国有企业指数",
+      "listed_on": "2023-09-01",
+      "reason": "同指数尝试替代之前未入库的 159519；区别恒生央企和红利口径。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-31/513810_20250331_62FM.pdf"
+      ],
+      "replaces_nonadmitted": "159519.SZ"
+    },
+    {
+      "symbol": "520900.SH",
+      "name": "广发中证国新港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证国新港股通央企红利指数",
+      "listed_on": "2024-07-10",
+      "reason": "试采同指数替代，不把 520990 的失败解释成整个指数无可用品种。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/5740928.shtml"
+      ],
+      "replaces_nonadmitted": "520990.SH"
+    },
+    {
+      "symbol": "513070.SH",
+      "name": "易方达中证港股通消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通消费主题指数",
+      "listed_on": "2022-03-24",
+      "reason": "再次换用上市较久的同指数品种；不计先前未通过的 513230。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/5700201.shtml"
+      ],
+      "replaces_nonadmitted": "513230.SH"
+    },
+    {
+      "symbol": "159822.SZ",
+      "name": "银华标普中国新经济行业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "标普中国新经济行业（A 股上限）指数",
+      "listed_on": "2020-10-23",
+      "reason": "香港深交所互挂产品。投资标的是香港上市 ETF，在本基金持仓中至少占基金资产净值的 90%，与直接跟踪沪港深指数的普通产品区分。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-08-29/1225533747.PDF",
+        "https://www.hkex.com.hk/-/media/HKEX-Market/News/Research-Reports/HKEx-Research-Papers/2022/CCEO_ETFinclusion_202207_c.pdf",
+        "https://fund.szse.cn/classroom/qa/t20150128_538862.html"
+      ]
+    },
+    {
+      "symbol": "159850.SZ",
+      "name": "华夏恒生中国企业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生中国企业指数",
+      "listed_on": "2021-02-19",
+      "reason": "恒生中国企业指数同类替代，与恒生指数分开。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20210209_584730.html"
+      ],
+      "replaces_nonadmitted": "510900.SH"
+    }
+  ]
+}

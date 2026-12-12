@@ -1,0 +1,69 @@
+{
+  "scope": "Manually checked table columns on rendered original-notice PDFs; selected fields only, not full statements",
+  "annual_fields": ["revenue_cny", "parent_net_income_cny", "operating_cashflow_cny", "total_assets_cny", "parent_equity_cny"],
+  "annual_reports": {
+    "600020": {
+      "original_page": 6,
+      "comparison_page": 6,
+      "publication_date": "2024-04-11",
+      "values": ["5702818919.69", "828427390.67", "2531580731.82", "50060670731.46", "14763661507.10"]
+    },
+    "000006": {
+      "original_page": 6,
+      "comparison_page": 6,
+      "publication_date": "2024-04-27",
+      "values": ["2810603447.85", "-802652783.79", "72763171.55", "25919169551.13", "6972141077.10"]
+    },
+    "300027": {
+      "original_page": 8,
+      "comparison_page": 8,
+      "publication_date": "2024-04-30",
+      "values": ["666228357.19", "-538831821.62", "82827861.86", "4042206568.72", "674979832.93"]
+    }
+  },
+  "correction": {
+    "symbol": "300027",
+    "period_end": "2023-06-30",
+    "metric": "parent_net_income_excluding_nonrecurring_cny",
+    "original_label": "300027-halfyear2023-original",
+    "original_page": 6,
+    "original_publication_date": "2023-08-30",
+    "before": "-146636441.55",
+    "correction_label": "300027-correction0",
+    "correction_page_before": 1,
+    "correction_page_after": 2,
+    "correction_published_at": "2023-10-27T19:34:25+08:00",
+    "after": "-149881024.24",
+    "aggregate_parent_net_income_unchanged": "-142846171.28"
+  },
+  "erratum": {
+    "prior_inputs": "research/smc_data_probe_v1/review_inputs.json",
+    "prior_report": "research/smc_data_probe_v1/DATA_PROBE.md",
+    "symbol": "300027",
+    "metric": "parent_net_income_cny",
+    "comparative_period_end": "2022-12-31",
+    "source_label": "300027-annual2023",
+    "source_page": 8,
+    "correct_before_adjustment": "-981811954.07",
+    "correct_after_adjustment": "-981144436.87",
+    "reason": "Previous review reversed adjusted/unadjusted column labels; original PDF header and rendered table resolve the order",
+    "changes_2023_report_values": false,
+    "backfill_pre_disclosure": false
+  },
+  "industry": {
+    "taxonomy": "CSRC 2012",
+    "taxonomy_rule_source": "https://www.csrc.gov.cn/csrc/c101864/c1024632/content.shtml",
+    "taxonomy_rule_date": "2012-10-26",
+    "snapshot_period": "2019Q4",
+    "publication_date": "2020-01-10",
+    "records": {
+      "600020": {"industry_code": "G54", "industry_name": "道路运输业", "pdf_page": 69},
+      "000006": {"industry_code": "K70", "industry_name": "房地产业", "pdf_page": 81},
+      "300027": {"industry_code": "R86", "industry_name": "广播、电视、电影和影视录音制作业", "pdf_page": 89}
+    },
+    "effective_from": null,
+    "effective_to": null,
+    "continuous_membership_verified": false,
+    "rule": "Snapshot quarter, public release date and individual membership effective date are distinct. Never infer a full membership interval or SW/concept membership from this snapshot."
+  }
+}

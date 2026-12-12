@@ -18,10 +18,9 @@
 """
 from __future__ import annotations
 
-from decimal import Decimal
-
 from qtrade.core.logging import get_logger
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 
 log = get_logger(__name__)
 
@@ -51,7 +50,8 @@ class TurtleStrategy(Strategy):
         high, low, price = float(today["high"]), float(today["low"]), float(today["close"])
 
         # 简化 ATR：(high - low) 的 N 日均值
-        tr = (df["high"] - df["low"]).rolling(self.atr_window).mean()
+        atr_rows = df.tail(self.atr_window)
+        tr = (atr_rows["high"] - atr_rows["low"]).rolling(self.atr_window).mean()
         atr = float(tr.iloc[-1])
 
         pos = ctx.account.positions.get(ctx.symbol)
@@ -64,8 +64,12 @@ class TurtleStrategy(Strategy):
             else:
                 shares_by_risk = 0
             # 同时受单标的最大仓位约束
-            max_value = ctx.account.total_assets * Decimal(str(self.max_position_pct))
-            shares_by_cap = int(max_value / Decimal(str(price)) // 100) * 100
+            shares_by_cap = buffered_target_shares(
+                total_assets=ctx.account.total_assets,
+                signal_price=price,
+                target_pct=self.max_position_pct,
+                symbol=ctx.symbol,
+            )
             shares = min(shares_by_risk, shares_by_cap) if shares_by_risk > 0 else shares_by_cap
             if shares >= 100:
                 return [Signal(

@@ -1,0 +1,123 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "previous_universe": "research/etf_t0_cohort_v12/universe.json",
+  "candidates": [
+    {
+      "symbol": "513950.SH",
+      "name": "富国恒生港股通红利低波动 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通红利低波动指数",
+      "listed_on": "2023-04-28",
+      "reason": "HSHYLV 原名恒生港股通高股息低波动。2026-09-14 名称变更与编算版本须保留原始公告，不合并 ETF 行情。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20230427_5720756.shtml",
+        "https://wap.fullgoal.com.cn/fundDetail/513950/index.html",
+        "https://www.hsi.com.hk/content/dam/wpb/hsil/index/methodologies/zh_cn/hshylv/IM_hshylv.pdf"
+      ],
+      "replaces_nonadmitted": "159545.SZ"
+    },
+    {
+      "symbol": "159735.SZ",
+      "name": "银华中证港股通消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通消费主题指数",
+      "listed_on": "2021-06-04",
+      "reason": "尝试历史较长的深市同指数产品，之前三个沪市产品未通过。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2025-08-29/1224615744.PDF",
+        "https://dataclouds.cninfo.com.cn/sjother2/fund/2026/20260327/63ade5b8344a42318033851d6d6f04e6.pdf"
+      ],
+      "replaces_nonadmitted": "513070.SH"
+    },
+    {
+      "symbol": "520660.SH",
+      "name": "南方中证国新港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证国新港股通央企红利指数",
+      "listed_on": "2024-07-10",
+      "reason": "替代未归档的广发同基准产品；不与普通中证港股通央企红利合并。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/5740929.shtml"
+      ],
+      "replaces_nonadmitted": "520900.SH"
+    },
+    {
+      "symbol": "159954.SZ",
+      "name": "南方恒生中国企业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生中国企业指数",
+      "listed_on": "2018-03-15",
+      "reason": "恒生国企宽基同指数替代。此前未通过的代码不算入库。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-01-09/1224924948.PDF",
+        "https://static.cninfo.com.cn/finalpage/2026-03-31/1225055990.PDF"
+      ],
+      "replaces_nonadmitted": "159850.SZ"
+    },
+    {
+      "symbol": "159711.SZ",
+      "name": "华夏中证港股通 50 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通50指数",
+      "listed_on": "2021-12-28",
+      "reason": "补同指数深市历史标的，区别恒生港股通 50。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2025-05-30/1223717609.PDF",
+        "https://www.szse.cn/disclosure/notice/t20240906_609265.html"
+      ],
+      "replaces_nonadmitted": "159126.SZ"
+    },
+    {
+      "symbol": "520940.SH",
+      "name": "华安恒指港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒指港股通指数",
+      "listed_on": "2025-06-09",
+      "reason": "仅在 159312 未归档时试采；产品资料明确是恒指港股通指数而非普通恒生指数。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250606_10781028.shtml",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-06/520940_20260306_8Z7T.pdf"
+      ],
+      "replaces_nonadmitted": "159312.SZ"
+    },
+    {
+      "symbol": "159128.SZ",
+      "name": "天弘国证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数",
+      "listed_on": "2025-11-13",
+      "reason": "仅在 159125 未归档时试采，不与已验收的中证港股通科技或恒生科技合并。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20251110_617141.html"
+      ],
+      "replaces_nonadmitted": "159125.SZ"
+    }
+  ]
+}

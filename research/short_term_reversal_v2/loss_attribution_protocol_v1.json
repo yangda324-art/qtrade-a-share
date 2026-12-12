@@ -1,0 +1,40 @@
+{
+  "schema": "cohort_loss_attribution_protocol_v1",
+  "baseline": "accounting_run_v2",
+  "baseline_sha256": {
+    "summary.json": "6fbcfb907df6c563fa3bb3174668db27114fc42aa0b80de2cb7df92805f481e0",
+    "development.json": "0cf97b056f6e45a9ee2d022064cf79315ac28985078df48f4c76200618251eb4",
+    "exploratory_validation.json": "6a63b09d26cc495cae191c71f20a5c4b3906872f3591820e76a52ed8dec5924b",
+    "resolved_events.json": "ed380f09118b7630ec80b68bd5adf8816dc8b6402256ccf7862b473fb533be00",
+    "protocol.json": "5364af222316c0161958833fd9b4b0c7b0d7339420aa26a3ea97923d3f05b3e3"
+  },
+  "purpose": "Post-hoc explanation of the existing losses, not parameter selection or a new strategy backtest.",
+  "method": "Keep every original trade date, quantity and terminal holding. Add back logged fees, signed execution-price minus raw-open slippage, and conservative dividend tax reserves. Saved costs remain idle cash, never resized or reinvested. This is an accounting bridge, NOT a zero-cost rerun.",
+  "signal_diagnostic": "At original decision dates, reproduce the six-close ranking; compare original five selected names with all contemporaneously eligible cohort names. Label next-session open to fifth-session close, gross of fees and tax, with record-date actual corporate-action entitlements. It is a marked outcome, not a tradable liquidation or compounded benchmark. Freeze membership before labels. If any eligible label is unknown because of missing/halted/invalid/delisted data, exclude the entire paired cross-section and disclose coverage. Do not cross period boundaries.",
+  "periods": {
+    "development": ["2020-01-01", "2022-12-31"],
+    "exploratory_validation": ["2023-01-01", "2024-12-31"]
+  },
+  "constraints": {
+    "max_symbols": 100,
+    "max_rows": 150000,
+    "workers": 1,
+    "numeric_threads": 1,
+    "cpu_seconds": 120,
+    "output_file_limit_mib": 32,
+    "parameter_search": false,
+    "network_calls": 0,
+    "llm_calls": 0,
+    "live_orders": false,
+    "read_2025": false
+  },
+  "limitations": [
+    "2023-24 overlaps earlier V1 development and is not fresh independent out-of-sample evidence.",
+    "Same-trade cost addbacks do not estimate different sizing, reinvestment or turnover policies.",
+    "The conservative permanent dividend tax reserve is not an actual personal tax payment.",
+    "Peer outcomes are conditional on complete-label windows; coverage exclusions can bias results.",
+    "A fixed 100-name board-stratified sample is not market-wide or industry-neutral.",
+    "All prior accounting, issuer-evidence, suspension and daily-open fill limitations still apply.",
+    "No statistical significance or market-wide alpha claim; per-symbol loss rankings are retrospective only."
+  ]
+}

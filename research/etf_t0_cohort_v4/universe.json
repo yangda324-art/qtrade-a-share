@@ -1,0 +1,140 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v3/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "补充已在研究起点前上市的沪深场内 T+0 ETF。保留原 213 日、10,224 根、成交量及价格校验门槛。",
+    "不使用区间收益率或策略结果选样；优先补跨境股票类。债券单列，相关行业的不同指数不计作独立证据。",
+    "不重复已经归档的代码或基准。日经225的 159866 仅作为未入库的 513520 的替代，不同时计入同一基准的两个产品。",
+    "实际完成整段采集、复核后才计入合格数量；未查到明确停牌并不等于完备的停牌核查。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_2026_trading_rules": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159866.SZ", "name": "工银瑞信日经225 ETF", "group": "cross_border_equity",
+      "benchmark": "日经225指数", "listed_on": "2021-04-08",
+      "reason": "补日本股市，替代未入库的 513520；区间内溢价提示不单独视作停牌。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20210402_585370.html", "https://disc.static.szse.cn/disc/disk03/finalpage/2026-06-19/25e0365f-7228-4e2e-91dd-d7292913a952.PDF"]
+    },
+    {
+      "symbol": "513120.SH", "name": "广发香港创新药 ETF", "group": "cross_border_equity",
+      "benchmark": "中证香港创新药指数", "listed_on": "2022-07-12",
+      "reason": "对照港股通口径的创新药指数，单独标明同行业暴露。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/announcement/listing/c/c_20220711_5705364.shtml"]
+    },
+    {
+      "symbol": "513040.SH", "name": "易方达港股通互联网 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通互联网指数", "listed_on": "2023-06-12",
+      "reason": "对照包含美股的中证海外中国互联网50指数。",
+      "t0_evidence": "SSE cross-border rule and fund listing disclosure",
+      "sources": ["https://etf.sse.com.cn/fundtrends/c/5722672.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2023-06-07/513040_20230607_J6E1.pdf"]
+    },
+    {
+      "symbol": "159280.SZ", "name": "汇添富国证港股通互联网 ETF", "group": "cross_border_equity",
+      "benchmark": "国证港股通互联网指数", "listed_on": "2025-08-18",
+      "reason": "国证港股通互联网选样，对照中证口径。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250813_615452.html"]
+    },
+    {
+      "symbol": "159269.SZ", "name": "南方中证港股通科技 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通科技指数", "listed_on": "2025-07-10",
+      "reason": "与已有恒生科技的成份选择不同，仍共享科技板块。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20250707_614743.html"]
+    },
+    {
+      "symbol": "159101.SZ", "name": "华夏国证港股通科技 ETF", "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数", "listed_on": "2025-09-03",
+      "reason": "补港股科技的国证选样口径，对照不同指数编制机构。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250829_615758.html"]
+    },
+    {
+      "symbol": "513750.SH", "name": "广发港股通非银金融 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通非银行金融主题指数", "listed_on": "2023-11-27",
+      "reason": "区分非银金融、内地金融及香港证券主题。",
+      "t0_evidence": "SSE cross-border rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-03-01/513750_20240301_4BI1.pdf"]
+    },
+    {
+      "symbol": "513900.SH", "name": "华安港股通精选100 ETF", "group": "cross_border_equity",
+      "benchmark": "中华交易服务港股通精选100指数", "listed_on": "2018-05-25",
+      "reason": "补港股通宽基，区分恒生指数和港股通50。",
+      "t0_evidence": "SSE cross-border rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-21/513900_20250321_H8SL.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-22/513900_20260122_DGSU.pdf"]
+    },
+    {
+      "symbol": "513200.SH", "name": "易方达港股通医药 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通医药卫生综合指数", "listed_on": "2022-02-11",
+      "reason": "在港股通范围内对照创新药窄行业和已入库的恒生医疗。",
+      "t0_evidence": "SSE cross-border rule and fund listing disclosure",
+      "sources": ["https://etf.sse.com.cn/fundtrends/c/5692076.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2022-02-08/513200_20220208_2_UQaFmlUv.pdf"]
+    },
+    {
+      "symbol": "159102.SZ", "name": "华安恒生生物科技 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生生物科技指数", "listed_on": "2025-09-16",
+      "reason": "补恒生生物科技子行业；成份股的停牌不是基金本身停牌。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250911_616042.html"]
+    },
+    {
+      "symbol": "513820.SH", "name": "汇添富港股通高股息 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通高股息投资指数", "listed_on": "2024-05-16",
+      "reason": "补高股息选样，不重复已归档的标普低波红利；保留不复权口径并留意基金分红。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://etf.sse.com.cn/disclosure/ssenotice/c/5739301.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-04-22/513820_20260422_UDTR.pdf"]
+    },
+    {
+      "symbol": "513780.SH", "name": "景顺长城港股通创新药 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通创新药指数", "listed_on": "2024-10-25",
+      "reason": "中证港股通创新药，与中证香港创新药、国证港股通创新药为相近主题不同口径。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20241024_10763287.shtml"]
+    },
+    {
+      "symbol": "511130.SH", "name": "博时30年国债 ETF", "group": "bond_control",
+      "benchmark": "上证30年期国债指数", "listed_on": "2024-03-28",
+      "reason": "对照已归档的中债30年国债基准；久期相近，不按独立市场看待。",
+      "t0_evidence": "SSE bond ETF rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-06-26/511130_20250626_6T0S.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/511130_20260331_RLJS.pdf"]
+    },
+    {
+      "symbol": "159816.SZ", "name": "鹏华0–4年地方债 ETF", "group": "bond_control",
+      "benchmark": "中证0-4年期地方政府债指数", "listed_on": "2020-09-04",
+      "reason": "短期地方债对照，与常见5年期及10年期地方债分开。",
+      "t0_evidence": "SZSE bond ETF rule and issuer disclosure",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-08-28/1225522642.PDF", "https://static.cninfo.com.cn/finalpage/2026-06-05/1225353115.PDF"]
+    },
+    {
+      "symbol": "511150.SH", "name": "永赢上证科创债 ETF", "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数", "listed_on": "2025-09-24",
+      "reason": "与中证全市场、深市科创债做不同市场信用债对照。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250923_10792539.shtml"]
+    },
+    {
+      "symbol": "518680.SH", "name": "富国上海金 ETF", "group": "commodity",
+      "benchmark": "上海金集中定价合约午盘基准价格", "listed_on": "2020-07-28",
+      "reason": "补上海金午盘基准，对照原黄金现货 ETF；属于同一资产大类，不能作为独立市场。",
+      "t0_evidence": "SSE gold ETF rule and fund disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-05-08/518680_20250508_TAL3.pdf"]
+    }
+  ]
+}

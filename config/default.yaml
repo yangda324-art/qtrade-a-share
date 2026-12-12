@@ -24,6 +24,11 @@ market:
     stamp_tax_rate: 0.0005    # 印花税，仅卖出收取
     transfer_fee_rate: 0.00001  # 过户费（沪市股票，深市为 0）
 
+market_data:
+  # 默认直连行情端点，避免 macOS/VPN 系统代理造成 EastMoney SSL/断连。
+  # 受限网络确实需要代理时改为 true，或设置 QTRADE_MARKET_DATA__TRUST_ENV_PROXY=true。
+  trust_env_proxy: false
+
 llm:
   provider: deepseek          # deepseek / anthropic / openai
   deep_model: deepseek-reasoner

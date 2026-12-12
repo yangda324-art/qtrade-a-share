@@ -1,0 +1,56 @@
+{
+  "schema": "monthly_momentum_continuation_v1",
+  "parent_protocol_sha256": "8b119ef8c11d8d54e38d0e97ea3386655d6619c6188102ad7e787ba1eb75a59f",
+  "development_archive_sha256": {
+    "summary.json": "b39a3d4a8000339c84500cae72abc6b6b2dfb39104ff76ae30aa89f2239361ea",
+    "attempts.jsonl": "5dadd16031d25a161f9b9015a4f7131234ac4e90b501d6df0dc2628a64aab460",
+    "development.json": "e61504179a6de7c0624c8b9cb9a4f3454b62674550cc5be12c5969acfc2a2708"
+  },
+  "code_sha256": {
+    "scripts/continue_monthly_momentum.py": "4edd0c7dba92ef2ea7d878f64567999f27c198a0cce812f588bb28de956a3bc1",
+    "tests/test_monthly_momentum_continuation.py": "dd9486849b89a6c0cb84a6260fb9f2971d347931333bc78947dda4c540b092a3",
+    "research/monthly_momentum_v1/continuation_01/AMENDMENT.md": "f8e0c0ced69e2023c0f4d6e68399f7c0a9e5feea8ef35a3a889ceb3123351fc2"
+  },
+  "verification_sha256": "5a3f42705d3fbcf2c200d587107ec323fad988d8fe68822c0497dd44fe98381f",
+  "authorization": "user_accepted_observed_development_drawdown_and_requested_remaining_observations",
+  "accepted_development_drawdown": 0.23922113665580844,
+  "new_universal_drawdown_limit": null,
+  "strategy_changed": false,
+  "original_gates_preserved": {
+    "net_return_above": 0.0,
+    "max_drawdown_absolute": 0.15,
+    "minimum_completed_trades": 20,
+    "stress_net_return_above": 0.0,
+    "unknown_valuation_disqualifies": true
+  },
+  "stop_on_unknown_or_execution_error": true,
+  "stop_on_original_financial_gate": false,
+  "previous_backtests": 1,
+  "remaining_slots": [
+    2,
+    3
+  ],
+  "cumulative_max_backtests": 3,
+  "period": [
+    "2023-01-03",
+    "2024-12-31"
+  ],
+  "cost_multipliers": [
+    1,
+    2
+  ],
+  "budget": {
+    "max_backtests": 3,
+    "max_symbols": 100,
+    "max_rows": 150000,
+    "workers": 1,
+    "numeric_threads": 1,
+    "peak_rss_mib": 1024,
+    "case_seconds": 120,
+    "batch_seconds": 600
+  },
+  "read_2025_prices": false,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "parameter_search": false
+}

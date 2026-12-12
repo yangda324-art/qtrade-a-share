@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any, Literal
 
 import pandas as pd
@@ -17,6 +18,7 @@ from qtrade.core.time import utcnow
 from qtrade.data.adapters.base import DataAdapter, Quote
 from qtrade.data.schema import AdjustMode, normalize_symbol
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 
 PaperSmokeStatus = Literal["PASS", "WARN", "FAIL"]
 
@@ -70,10 +72,14 @@ class _FakeAdapter(DataAdapter):
         current_price: float = 10.0,
         source: str = "paper_smoke_fake",
         quote_age_seconds: int = 0,
+        daily_closes: list[float] | None = None,
+        previous_close: float | None = None,
     ) -> None:
         self.current_price = current_price
         self.source = source
         self.quote_age_seconds = quote_age_seconds
+        self.daily_closes = list(daily_closes or [10.0] * 30)
+        self.previous_close = previous_close if previous_close is not None else current_price
 
     def fetch_daily_bars(
         self,
@@ -82,8 +88,12 @@ class _FakeAdapter(DataAdapter):
         end: date,
         adjust: AdjustMode = "qfq",
     ) -> pd.DataFrame:
-        dates = pd.date_range(end=date.today() - timedelta(days=1), periods=30, freq="D")
-        prices = [10.0] * len(dates)
+        prices = self.daily_closes
+        dates = pd.date_range(
+            end=date.today() - timedelta(days=1),
+            periods=len(prices),
+            freq="D",
+        )
         return pd.DataFrame(
             {
                 "date": dates,
@@ -108,7 +118,7 @@ class _FakeAdapter(DataAdapter):
                 open=self.current_price,
                 high=self.current_price * 1.01,
                 low=self.current_price * 0.99,
-                prev_close=self.current_price,
+                prev_close=self.previous_close,
                 volume=1_000_000.0,
                 amount=self.current_price * 1_000_000.0,
                 ts=fetched_at,
@@ -156,6 +166,7 @@ def run_paper_smoke_check(
     sym = normalize_symbol(symbol)
     init_db()
     items = [
+        _ma_cross_item(sym, initial_cash=initial_cash),
         _market_order_item(sym, initial_cash=initial_cash),
         _limit_order_item(sym, initial_cash=initial_cash),
         _stale_quote_item(sym, initial_cash=initial_cash),
@@ -166,6 +177,42 @@ def run_paper_smoke_check(
         db_path=str(get_settings().paths.db_path),
         isolated=isolated,
     )
+
+
+def _ma_cross_item(symbol: str, *, initial_cash: float) -> PaperSmokeItem:
+    try:
+        runner, adapter = _build_ma_cross_runner(symbol=symbol)
+        expected_quantity = buffered_target_shares(
+            total_assets=Decimal(str(initial_cash)),
+            signal_price=adapter.current_price,
+            target_pct=0.3,
+            symbol=symbol,
+        )
+        if expected_quantity < 100:
+            raise ValueError("初始资金不足以让双均线策略买入一手")
+        session = runner.start(initial_cash=initial_cash)
+        try:
+            report = runner.tick()
+            _assert_ma_cross_result(
+                session.run_id,
+                report,
+                initial_cash=initial_cash,
+                expected_quantity=expected_quantity,
+            )
+        finally:
+            runner.stop(note="paper-smoke ma-cross")
+        return PaperSmokeItem(
+            "双均线策略链路",
+            "PASS",
+            f"signals={report.signals_generated} orders={report.orders_placed} strategy=ma_cross",
+            data={
+                "run_id": session.run_id,
+                "strategy_id": runner.strategy.id,
+                "quote_source": adapter.source,
+            },
+        )
+    except Exception as exc:
+        return PaperSmokeItem("双均线策略链路", "FAIL", str(exc))
 
 
 def _market_order_item(symbol: str, *, initial_cash: float) -> PaperSmokeItem:
@@ -256,6 +303,34 @@ def _build_runner(
     current_price: float,
     quote_age_seconds: int = 0,
 ):
+    adapter = _FakeAdapter(current_price=current_price, quote_age_seconds=quote_age_seconds)
+    strategy = _ScriptedStrategy(
+        strategy_id=strategy_id,
+        universe=[symbol],
+        signals_per_call=signals_per_call,
+    )
+    return _build_live_runner(strategy=strategy, adapter=adapter), adapter
+
+
+def _build_ma_cross_runner(*, symbol: str):
+    from qtrade.strategies.technical.ma_cross import MACrossStrategy
+
+    class _PaperSmokeMACrossStrategy(MACrossStrategy):
+        id = "paper_smoke_ma_cross_v1"
+
+    adapter = _FakeAdapter(
+        current_price=20.0,
+        daily_closes=[19.0] * 30,
+        previous_close=19.0,
+    )
+    strategy = _PaperSmokeMACrossStrategy(
+        universe=[symbol],
+        params={"fast_window": 5, "slow_window": 20, "position_pct": 0.3},
+    )
+    return _build_live_runner(strategy=strategy, adapter=adapter), adapter
+
+
+def _build_live_runner(*, strategy: Strategy, adapter: DataAdapter):
     from qtrade.data.loader import DataLoader
     from qtrade.execution.account import Account
     from qtrade.execution.broker.paper import PaperBroker
@@ -264,21 +339,17 @@ def _build_runner(
     from qtrade.runtime.live_runner import LiveRunner
     from qtrade.runtime.state import StateManager
 
-    adapter = _FakeAdapter(current_price=current_price, quote_age_seconds=quote_age_seconds)
     loader = DataLoader(adapters=[adapter])
-    strategy = _ScriptedStrategy(
-        strategy_id=strategy_id,
-        universe=[symbol],
-        signals_per_call=signals_per_call,
-    )
     runner = LiveRunner(
         strategy=strategy,
         state=StateManager(strategy_id=strategy.id, mode="paper_smoke"),
         risk=RiskEngine(policies=RiskPolicies()),
         broker=PaperBroker(account=Account()),
         loader=loader,
+        enforce_trading_session=False,
+        enforce_single_process=False,
     )
-    return runner, adapter
+    return runner
 
 
 def _market_buy(symbol: str) -> Signal:
@@ -294,6 +365,65 @@ def _limit_buy(symbol: str) -> Signal:
         reason="paper smoke limit buy",
         metadata={"order_type": "LIMIT", "limit_price": 10.5},
     )
+
+
+def _assert_ma_cross_result(
+    run_id: int,
+    report,
+    *,
+    initial_cash: float,
+    expected_quantity: int,
+) -> None:
+    from qtrade.persistence import session_scope
+    from qtrade.persistence.models import (
+        AccountSnapshot,
+        OrderRecord,
+        OrderStatus,
+        PositionSnapshot,
+        TickLog,
+    )
+
+    if report.quotes_count != 1 or report.signals_generated != 1 or report.orders_placed != 1:
+        raise AssertionError(
+            f"unexpected ma-cross report: quotes={report.quotes_count} "
+            f"signals={report.signals_generated} orders={report.orders_placed}"
+        )
+    if report.risk_rejected != 0 or report.strategy_skipped != 0 or report.errors:
+        raise AssertionError(
+            "ma-cross did not pass the paper runtime cleanly: "
+            f"skipped={report.strategy_skipped} risk={report.risk_rejected} errors={report.errors}"
+        )
+    with session_scope() as s:
+        orders = s.scalars(select(OrderRecord).where(OrderRecord.run_id == run_id)).all()
+        if (
+            len(orders) != 1
+            or orders[0].strategy_id != "paper_smoke_ma_cross_v1"
+            or orders[0].status != OrderStatus.FILLED
+            or int(orders[0].filled_quantity or 0) != expected_quantity
+        ):
+            raise AssertionError("ma-cross order was not filled and persisted as expected")
+        positions = s.scalars(
+            select(PositionSnapshot).where(PositionSnapshot.run_id == run_id)
+        ).all()
+        if (
+            len(positions) != 1
+            or positions[0].quantity != expected_quantity
+            or positions[0].available_quantity != 0
+        ):
+            raise AssertionError("ma-cross position snapshot does not preserve the T+1 state")
+        snapshots = s.scalars(
+            select(AccountSnapshot).where(AccountSnapshot.run_id == run_id)
+        ).all()
+        if len(snapshots) != 1 or float(snapshots[0].cash) >= initial_cash:
+            raise AssertionError("ma-cross account snapshot does not reflect the simulated fill")
+        ticks = s.scalars(select(TickLog).where(TickLog.run_id == run_id)).all()
+        if (
+            len(ticks) != 1
+            or ticks[0].orders_placed != 1
+            or not ticks[0].per_symbol_json
+            or not ticks[0].per_symbol_json[0].get("strategy_executed")
+        ):
+            raise AssertionError("ma-cross tick audit record is incomplete")
 
 
 def _assert_market_order_result(run_id: int, report) -> None:

@@ -1,0 +1,123 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v19/universe.json",
+  "selection": [
+    "只试采尚无严格合格代表的基准。黄金现货若通过，只在严格清单中代表同一基准；保留原始黄金 ETF 的带告警归档，不重复计入。",
+    "沿用原日期、无复权、分钟时间戳和价量验收规则；仅暂停申购赎回不视作二级市场停牌。"
+  ],
+  "rule_sources": {
+    "SZSE_fund_day_turnover": "https://investor.szse.cn/knowledge/fund/other/t20150128_538862.html",
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_2025_ETF_market_report": "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159934.SZ",
+      "name": "易方达黄金 ETF",
+      "group": "commodity",
+      "benchmark": "黄金现货",
+      "benchmark_id": "SGE Au99.99",
+      "listed_on": "2013-12-16",
+      "replaces_nonadmitted": "518880.SH",
+      "reason": "试采 Au99.99 现货基准的无异常代表；原黄金归档不覆写，也不作两个独立基准。",
+      "t0_evidence": "SZSE gold ETF day-turnover rule and issuer gold fund disclosure.",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-03-31/1225057679.PDF",
+        "https://www.huaan.com.cn/include_2014/hjy/"
+      ]
+    },
+    {
+      "symbol": "159650.SZ",
+      "name": "博时中债 0-3 年国开行债券 ETF",
+      "group": "bond_control",
+      "benchmark": "中债-0-3年国开行债券指数",
+      "listed_on": "2022-10-28",
+      "reason": "短久期国开债尚无合格代表。与已通过的 7-10 年政金债指数分列。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule and issuer classification.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-06-26/1225387886.PDF"]
+    },
+    {
+      "symbol": "520960.SH",
+      "name": "嘉实恒指港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒指港股通指数",
+      "listed_on": "2025-10-31",
+      "reason": "恒指港股通子集尚无合格代表，与完整恒生指数区分。",
+      "t0_evidence": "SSE cross-border ETF day-turnover rule and issuer disclosure.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-06-24/520960_20260624_0J4Y.pdf",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-22/520960_20260122_BUES.pdf"
+      ]
+    },
+    {
+      "symbol": "551800.SH",
+      "name": "国泰中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "此基准还无严格合格样本，选上交所 2025 年报告中日均成交额较高的代表试采。",
+      "t0_evidence": "SSE bond ETF day-turnover rule and issuer listing notice.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-09-24/551800_20250924_6ZGA.pdf"]
+    },
+    {
+      "symbol": "551060.SH",
+      "name": "中银上证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "补试上证科创债基准，在债券对照组单列，不与中证指数合并。",
+      "t0_evidence": "SSE bond ETF day-turnover rule and issuer listing notice.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-09-24/551060_20250924_YVM4.pdf"]
+    }
+  ],
+  "new_documentary_exclusions": [
+    {
+      "symbol": "159972.SZ",
+      "date": "2026-09-28",
+      "reason": "鹏华 5 年地方债 ETF 因持有人大会自开市停牌，次日 10:30 复牌。",
+      "source": "https://static.cninfo.com.cn/finalpage/2026-08-26/1225502648.PDF",
+      "result_notice": "https://www.cfi.net.cn/p20260928000935.html"
+    },
+    {
+      "symbol": "513110.SH",
+      "date": "2026-11-20",
+      "reason": "华泰柏瑞纳指 100 ETF 开市至 10:30 停牌。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-20/513110_20261120_ENA0.pdf"
+    },
+    {
+      "symbol": "159632.SZ",
+      "date": "2026-11-06",
+      "reason": "华安纳指 100 ETF 开市至 10:30 停牌。",
+      "source": "https://wap.huaan.com.cn/upload2010/2026/11/06/000230964_0_ddb7cd98-acdc-39c3-bd56-a1789696681f.pdf"
+    },
+    {
+      "symbol": "159513.SZ",
+      "date": "2026-11-04",
+      "reason": "大成纳指 100 ETF 开市至 10:30 停牌。",
+      "source": "https://pdf.dfcfw.com/pdf/H2_AN202611031831374173_1.pdf"
+    },
+    {
+      "symbol": "159941.SZ",
+      "date": "2026-09-02",
+      "reason": "广发纳指 100 ETF 开市至 10:30 停牌。",
+      "source": "https://static.cninfo.com.cn/finalpage/2026-09-02/1225541036.PDF"
+    },
+    {
+      "symbol": "513310.SH",
+      "date": "2026-01-30",
+      "reason": "中韩半导体 ETF 开市至 10:30 停牌。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-30/513310_20260130_YTAG.pdf"
+    }
+  ]
+}

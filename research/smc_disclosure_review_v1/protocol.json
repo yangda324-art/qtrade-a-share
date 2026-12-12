@@ -1,0 +1,21 @@
+{
+  "schema": "smc_disclosure_review_v1",
+  "symbols": ["600020", "000006", "300027"],
+  "target_report_period": "2023-12-31",
+  "notice_search_period": ["2023-01-01", "2026-11-05"],
+  "search_scope": "Annual-report category and correction/supplement category, one page of at most 30 records per symbol/category; incomplete pages must remain flagged",
+  "comparison_scope": "Original 2023 annual report and 2023 comparatives in original 2024 annual report; later-year data are not strategy features",
+  "original_reports": {
+    "600020": "https://static.cninfo.com.cn/finalpage/2024-04-11/1219566052.PDF",
+    "000006": "https://static.cninfo.com.cn/finalpage/2024-04-27/1219865454.PDF",
+    "300027": "https://static.cninfo.com.cn/finalpage/2024-04-30/1219920535.PDF"
+  },
+  "industry_sources": {
+    "sw2021_explanation": "https://wxweb.swsresearch.com/swsreport/2021_08/328340.pdf",
+    "sw_history": "https://www.swsresearch.com/swindex/pdf/SwClass2021/StockClassifyUse_stock.xls"
+  },
+  "shared_table_policy": "Only if within response budget. Preserve raw provider table; extract only three selected symbols, no stock-price download or larger research universe",
+  "limits": {"workers": 1, "http_requests": 20, "request_wall_seconds": 30, "batch_wall_seconds": 300, "response_bytes": 8388608, "batch_bytes": 41943040, "stop_after_consecutive_failures": 3},
+  "gates": {"expand_collection": false, "llm_calls": false, "strategy_runs": false, "real_orders": false, "rewrite_prior_evidence": false},
+  "policy": "Search misses are not proof of absence; effective dates are not known_at; no full-quarter or full-universe certification from selected fields"
+}

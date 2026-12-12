@@ -16,7 +16,8 @@ import pytest
 from sqlalchemy import select
 
 from qtrade.core import config as cfg
-from qtrade.core.time import MARKET_TZ
+from qtrade.core.exceptions import RunAlreadyActiveError
+from qtrade.core.time import MARKET_TZ, market_today
 from qtrade.data import cache as bar_cache
 from qtrade.data.adapters.base import DataAdapter, Quote
 from qtrade.data.loader import DataLoader
@@ -32,10 +33,13 @@ from qtrade.persistence.models import (
     OrderSide,
     OrderStatus,
     OrderType,
+    PositionSnapshot,
+    StrategyRun,
     TickLog,
+    TradeFill,
 )
 from qtrade.risk.engine import RiskEngine
-from qtrade.risk.policies import RiskPolicies
+from qtrade.risk.policies import AccountPolicy, OrderPolicy, RiskPolicies
 from qtrade.runtime.live_runner import LiveRunner
 from qtrade.runtime.state import StateManager
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
@@ -170,6 +174,8 @@ def _build_runner(
     decision_interval_seconds: int = 0,
     quote_age_seconds: int = 0,
     max_price_deviation_bps: int | None = None,
+    risk_policies: RiskPolicies | None = None,
+    observe_only: bool = False,
 ) -> tuple[LiveRunner, _FakeAdapter]:
     init_db()
     bar_cache.save_bars(_flat_history(), SYM)
@@ -180,8 +186,11 @@ def _build_runner(
         quote_age_seconds=quote_age_seconds,
     )
     loader = DataLoader(adapters=[adapter])
-    state = StateManager(strategy_id=strategy.id, mode="paper")
-    risk = RiskEngine(policies=RiskPolicies())
+    state = StateManager(
+        strategy_id=strategy.id,
+        mode="observe" if observe_only else "paper",
+    )
+    risk = RiskEngine(policies=risk_policies or RiskPolicies())
     broker = PaperBroker(account=Account())
 
     return LiveRunner(
@@ -192,6 +201,10 @@ def _build_runner(
         loader=loader,
         decision_interval_seconds=decision_interval_seconds,
         max_price_deviation_bps=max_price_deviation_bps,
+        enforce_trading_session=False,
+        enforce_single_process=False,
+        observe_only=observe_only,
+        run_config={"observe_only": True} if observe_only else {},
     ), adapter
 
 
@@ -205,6 +218,86 @@ def test_initial_state_is_clean():
     assert session.account.cash == Decimal("100000")
     assert session.account.total_assets == Decimal("100000")
     assert len(list(session.account.positions)) == 0
+
+
+def test_observe_only_records_signal_without_order_or_fill(monkeypatch):
+    """观察模式只审计信号，不得进入 OMS、挂单管理或成交路径。"""
+    strat = _ScriptedStrategy(signals_per_call=[[_buy(1000)]], universe=[SYM])
+    runner, adapter = _build_runner(
+        strat,
+        current_price=11.0,
+        observe_only=True,
+    )
+    session = runner.start(initial_cash=100_000.0)
+
+    assert runner._oms is None
+    assert runner._limit_orders is None
+    monkeypatch.setattr(
+        runner,
+        "_submit",
+        lambda *args, **kwargs: pytest.fail("observe mode must not submit an order"),
+    )
+
+    report = runner.tick()
+
+    assert adapter.quote_calls == 1
+    assert report.signals_generated == 1
+    assert report.orders_placed == 0
+    assert report.limit_orders_submitted == 0
+    assert report.limit_orders_matched == 0
+    assert report.risk_rejected == 0
+    assert report.observed_signals == [
+        {
+            "symbol": SYM,
+            "action": "BUY",
+            "quantity": 1000,
+            "target_pct": None,
+            "confidence": 0.8,
+            "reason": "scripted buy",
+            "reference_price": 11.0,
+            "reference_ts": report.ts.isoformat(),
+            "order_type": "MARKET",
+            "limit_price": None,
+        }
+    ]
+    assert session.account.cash == Decimal("100000")
+    assert session.account.frozen_cash == Decimal("0")
+    assert len(list(session.account.positions)) == 0
+
+    with session_scope() as s:
+        run = s.get(StrategyRun, session.run_id)
+        assert run is not None
+        assert run.mode == "observe"
+        assert run.config_json == {"observe_only": True}
+        assert s.scalars(
+            select(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).all() == []
+        assert s.scalars(
+            select(TradeFill).join(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).all() == []
+        tick = s.scalars(
+            select(TickLog).where(TickLog.run_id == session.run_id)
+        ).one()
+        assert tick.orders_placed == 0
+        assert tick.per_symbol_json[0]["observed_signals"] == report.observed_signals
+
+    runner.stop(note="observe test done")
+
+
+def test_observe_only_tolerates_invalid_optional_limit_price():
+    signal = _limit_buy(limit_price=10.5)
+    signal.metadata["limit_price"] = "invalid"
+    strat = _ScriptedStrategy(signals_per_call=[[signal]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0, observe_only=True)
+    runner.start(initial_cash=100_000.0)
+
+    report = runner.tick()
+
+    assert report.errors == []
+    assert report.orders_placed == 0
+    assert report.observed_signals[0]["order_type"] == "LIMIT"
+    assert report.observed_signals[0]["limit_price"] is None
+    runner.stop(note="observe invalid metadata test done")
 
 
 def test_buy_signal_flows_to_broker_and_db():
@@ -377,6 +470,26 @@ def test_decision_interval_skips_strategy_but_keeps_quote_updates():
     assert runner.broker.last_prices[SYM] == 12.0
 
 
+def test_same_strategy_cannot_start_in_two_live_runners():
+    first_strategy = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    first, _ = _build_runner(first_strategy, current_price=11.0)
+    first.enforce_single_process = True
+    first.start(initial_cash=100_000.0)
+
+    second_strategy = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    second_strategy.id = first_strategy.id
+    second, _ = _build_runner(second_strategy, current_price=11.0)
+    second.enforce_single_process = True
+
+    with pytest.raises(RunAlreadyActiveError, match="已在另一进程运行"):
+        second.start(initial_cash=100_000.0)
+
+    first.stop(note="lock test")
+    restarted = second.start(initial_cash=100_000.0)
+    assert restarted.run_id > 0
+    second.stop(note="lock test done")
+
+
 def test_state_restored_after_crash():
     """模拟进程崩溃：runner 没 stop，重新创建 runner 应恢复同一个 run + 账户状态。"""
     strat = _ScriptedStrategy(signals_per_call=[[_buy(1000)]], universe=[SYM])
@@ -404,6 +517,103 @@ def test_state_restored_after_crash():
     assert sess2.account.positions.get(SYM).today_buy == qty_before
 
 
+def test_state_restore_does_not_resurrect_closed_position():
+    """已全部卖出的持仓在重启后必须仍为 0，资产不能重复计入。"""
+    strat = _ScriptedStrategy(signals_per_call=[[_buy(1000)], [_sell(1000)]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+
+    runner.tick()
+    runner.pre_market()
+    runner.tick()
+
+    total_assets_before = session.account.total_assets
+    assert session.account.positions.get(SYM).quantity == 0
+
+    with session_scope() as s:
+        terminal = s.scalars(
+            select(PositionSnapshot)
+            .where(PositionSnapshot.run_id == session.run_id, PositionSnapshot.symbol == SYM)
+            .order_by(PositionSnapshot.ts.desc())
+        ).first()
+        assert terminal is not None
+        assert terminal.quantity == 0
+
+    del runner
+
+    strat2 = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    strat2.id = "scripted_test"
+    runner2, _ = _build_runner(strat2, current_price=11.0)
+    restored = runner2.start(initial_cash=100_000.0)
+
+    assert restored.run_id == session.run_id
+    assert restored.account.positions.get(SYM).quantity == 0
+    assert restored.account.market_value == Decimal("0")
+    assert restored.account.total_assets == total_assets_before
+
+
+def test_state_restore_replays_market_fill_without_account_snapshot():
+    """首笔成交已落库但尚无账户快照时，重启也应恢复资金和持仓。"""
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+    runner.broker.update_market({SYM: 11.0})
+
+    assert runner._oms is not None
+    order = runner._oms.place_order(
+        symbol=SYM,
+        side=OrderSide.BUY,
+        quantity=1000,
+        order_type=OrderType.MARKET,
+        salt="crash-gap",
+    )
+    assert order.status == OrderStatus.FILLED
+    cash_after_fill = session.account.cash
+    total_after_fill = session.account.total_assets
+
+    del runner
+
+    strat2 = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    strat2.id = "scripted_test"
+    runner2, _ = _build_runner(strat2, current_price=11.0)
+    restored = runner2.start(initial_cash=100_000.0)
+
+    pos = restored.account.positions.get(SYM)
+    assert pos.quantity == 1000
+    assert pos.available == 0
+    assert pos.today_buy == 1000
+    assert restored.account.cash == cash_after_fill
+    assert restored.account.total_assets == total_after_fill
+
+
+def test_state_restore_replays_filled_limit_and_releases_snapshot_reserve():
+    """限价单冻结状态已入快照时，成交重放不能二次扣款或留下冻结资金。"""
+    strat = _ScriptedStrategy(signals_per_call=[[_limit_buy(limit_price=10.5)]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+    runner.tick()
+
+    assert runner._limit_orders is not None
+    matched = runner._limit_orders.match_open_orders(run=session, prices={SYM: 10.0})
+    assert len(matched) == 1
+    assert matched[0].status == OrderStatus.FILLED
+    cash_after_fill = session.account.cash
+    total_after_fill = session.account.total_assets
+    assert session.account.frozen_cash == Decimal("0.0000")
+
+    del runner
+
+    strat2 = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    strat2.id = "scripted_test"
+    runner2, _ = _build_runner(strat2, current_price=10.0)
+    restored = runner2.start(initial_cash=100_000.0)
+
+    assert restored.account.positions.get(SYM).quantity == 1000
+    assert restored.account.frozen_cash == Decimal("0.0000")
+    assert restored.account.cash == cash_after_fill
+    assert restored.account.total_assets == total_after_fill
+
+
 def test_state_restore_unlocks_t1_when_snapshot_is_from_previous_day():
     """重启时如果最新快照已是昨日，应恢复为可卖，不能永久卡在 T+1。"""
     strat = _ScriptedStrategy(signals_per_call=[[_buy(1000)]], universe=[SYM])
@@ -414,6 +624,12 @@ def test_state_restore_unlocks_t1_when_snapshot_is_from_previous_day():
     with session_scope() as s:
         for snap in s.scalars(select(AccountSnapshot).where(AccountSnapshot.run_id == session.run_id)).all():
             snap.ts = snap.ts - timedelta(days=1)
+        for snap in s.scalars(select(PositionSnapshot).where(PositionSnapshot.run_id == session.run_id)).all():
+            snap.ts = snap.ts - timedelta(days=1)
+        for fill in s.scalars(
+            select(TradeFill).join(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).all():
+            fill.filled_at = fill.filled_at - timedelta(days=1)
 
     del runner
 
@@ -442,6 +658,12 @@ def test_state_restore_uses_market_date_for_t1(monkeypatch):
     with session_scope() as s:
         for snap in s.scalars(select(AccountSnapshot).where(AccountSnapshot.run_id == session.run_id)).all():
             snap.ts = same_market_day_utc
+        for snap in s.scalars(select(PositionSnapshot).where(PositionSnapshot.run_id == session.run_id)).all():
+            snap.ts = same_market_day_utc
+        for fill in s.scalars(
+            select(TradeFill).join(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).all():
+            fill.filled_at = same_market_day_utc
 
     del runner
 
@@ -561,7 +783,67 @@ def test_limit_signal_persists_then_matches_on_later_tick():
         order = s.scalars(select(OrderRecord).where(OrderRecord.run_id == session.run_id)).one()
         assert order.status == OrderStatus.FILLED
         assert order.filled_quantity == 1000
-        assert float(order.avg_fill_price) == 10.5
+        assert float(order.avg_fill_price) == 10.0
+
+
+def test_post_market_expires_day_limit_and_releases_frozen_cash():
+    strat = _ScriptedStrategy(signals_per_call=[[_limit_buy(limit_price=10.5)]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+    runner.tick()
+
+    assert session.account.frozen_cash > 0
+    runner.post_market()
+
+    assert session.account.frozen_cash == Decimal("0.0000")
+    assert session.account.cash == Decimal("100000.0000")
+    with session_scope() as s:
+        order = s.scalars(select(OrderRecord).where(OrderRecord.run_id == session.run_id)).one()
+        assert order.status == OrderStatus.EXPIRED
+        assert "market closed" in (order.reject_reason or "")
+
+
+def test_limit_fill_rechecks_aggregate_position_risk():
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+    manager = runner._limit_orders
+    assert manager is not None
+
+    for _ in range(2):
+        order = manager.submit_limit_order(
+            run=session,
+            symbol=SYM,
+            side=OrderSide.BUY,
+            quantity=2000,
+            limit_price=Decimal("10.5"),
+        )
+        assert order.status == OrderStatus.SUBMITTED
+
+    processed = manager.match_open_orders(run=session, prices={SYM: 10.0})
+
+    assert sorted(order.status for order in processed) == [OrderStatus.FILLED, OrderStatus.REJECTED]
+    assert session.account.positions.get(SYM).quantity == 2000
+    assert session.account.frozen_cash == Decimal("0.0000")
+    rejected = next(order for order in processed if order.status == OrderStatus.REJECTED)
+    assert "final risk rejected" in (rejected.reject_reason or "")
+    assert "仓位将达" in (rejected.reject_reason or "")
+
+
+def test_unsupported_gtc_limit_is_skipped_explicitly():
+    signal = _limit_buy(limit_price=10.5)
+    signal.metadata["time_in_force"] = "GTC"
+    strat = _ScriptedStrategy(signals_per_call=[[signal]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    session = runner.start(initial_cash=100_000.0)
+
+    report = runner.tick()
+
+    assert report.orders_placed == 0
+    assert report.limit_orders_submitted == 0
+    assert any("unsupported_time_in_force:GTC" in error for error in report.errors)
+    with session_scope() as s:
+        assert s.scalars(select(OrderRecord).where(OrderRecord.run_id == session.run_id)).all() == []
 
 
 def test_cached_quote_does_not_trigger_strategy_or_order():
@@ -605,6 +887,33 @@ def test_stale_quote_does_not_trigger_strategy_or_order():
         assert tick.tradeable_quotes == 0
         assert tick.fallback_quotes == 0
         assert tick.per_symbol_json[0]["skip_reason"] == "stale_quote"
+
+
+def test_outside_session_does_not_match_limits_run_strategy_or_order(monkeypatch):
+    """即使行情刚拉取，休市时也只能记录，不能撮合或运行策略。"""
+    strat = _ScriptedStrategy(signals_per_call=[[_buy(1000)]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=11.0)
+    runner.enforce_trading_session = True
+    session = runner.start(initial_cash=100_000.0)
+    monkeypatch.setattr(
+        "qtrade.data.adapters.base.realtime_session_reject_reason",
+        lambda now=None: "outside_trading_session",
+    )
+
+    report = runner.tick()
+
+    assert report.quotes_count == 1
+    assert report.strategy_skipped == 1
+    assert report.orders_placed == 0
+    assert report.limit_orders_matched == 0
+    assert strat.calls == 0
+    assert session.account.positions.get(SYM).quantity == 0
+    with session_scope() as s:
+        orders = s.scalars(select(OrderRecord).where(OrderRecord.run_id == session.run_id)).all()
+        assert orders == []
+        tick = s.scalars(select(TickLog).where(TickLog.run_id == session.run_id)).one()
+        assert tick.tradeable_quotes == 0
+        assert tick.per_symbol_json[0]["skip_reason"] == "outside_trading_session"
 
 
 def test_market_signal_price_deviation_rejects_auto_order():
@@ -761,3 +1070,207 @@ def test_limit_order_write_failure_rolls_back_sell_lock():
         )
 
     assert pos.available == 1000
+
+
+def test_stop_loss_executes_reduce_only_sell_through_oms():
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=9.0)
+    session = runner.start(initial_cash=100_000.0)
+    pos = session.account.positions.get(SYM)
+    pos.quantity = 100
+    pos.available = 100
+    pos.avg_cost = Decimal("10")
+    pos.market_price = Decimal("10")
+
+    report = runner.tick()
+
+    assert report.orders_placed == 1
+    assert report.risk_rejected == 0
+    assert strat.calls == 0
+    assert pos.quantity == 0
+    with session_scope() as s:
+        order = s.scalars(
+            select(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).one()
+        assert order.side == OrderSide.SELL
+        assert order.status == OrderStatus.FILLED
+        tick = s.scalars(
+            select(TickLog).where(TickLog.run_id == session.run_id)
+        ).one()
+        assert tick.per_symbol_json[0]["risk_action"]["type"] == "stop_loss"
+        assert tick.per_symbol_json[0]["risk_action"]["status"] == "placed"
+
+
+def test_stop_loss_records_t1_lock_without_creating_order():
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=9.0)
+    session = runner.start(initial_cash=100_000.0)
+    pos = session.account.positions.get(SYM)
+    pos.quantity = 100
+    pos.available = 0
+    pos.today_buy = 100
+    pos.avg_cost = Decimal("10")
+    pos.market_price = Decimal("10")
+
+    report = runner.tick()
+
+    assert report.orders_placed == 0
+    assert report.risk_rejected == 1
+    assert strat.calls == 0
+    assert pos.quantity == 100
+    with session_scope() as s:
+        assert s.scalars(
+            select(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).all() == []
+        tick = s.scalars(
+            select(TickLog).where(TickLog.run_id == session.run_id)
+        ).one()
+        assert tick.per_symbol_json[0]["risk_action"]["status"] == "t1_locked"
+
+
+def test_account_circuit_expires_pending_limits_and_blocks_strategy():
+    policies = RiskPolicies(
+        account=AccountPolicy(
+            max_drawdown_pct=0.50,
+            daily_loss_limit_pct=0.005,
+            min_cash_reserve_pct=0.05,
+        )
+    )
+    strat = _ScriptedStrategy(
+        signals_per_call=[[_limit_buy(limit_price=10.5)], [_buy(1000)]],
+        universe=[SYM],
+    )
+    runner, _ = _build_runner(
+        strat,
+        current_price=11.0,
+        risk_policies=policies,
+    )
+    session = runner.start(initial_cash=100_000.0)
+    first = runner.tick()
+    assert first.limit_orders_submitted == 1
+    assert session.account.frozen_cash > 0
+
+    session.account.cash -= Decimal("1000")
+    second = runner.tick()
+
+    assert second.risk_rejected == 1
+    assert second.orders_placed == 0
+    assert strat.calls == 1
+    assert session.account.frozen_cash == 0
+    with session_scope() as s:
+        order = s.scalars(
+            select(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).one()
+        assert order.status == OrderStatus.EXPIRED
+        assert "account risk" in (order.reject_reason or "")
+        ticks = list(
+            s.scalars(
+                select(TickLog)
+                .where(TickLog.run_id == session.run_id)
+                .order_by(TickLog.ts.asc())
+            ).all()
+        )
+        assert any("account_risk[daily_loss_limit]" in e for e in ticks[-1].errors_json)
+
+    restarted_strategy = _ScriptedStrategy(signals_per_call=[[_buy(1000)]], universe=[SYM])
+    restarted, _ = _build_runner(
+        restarted_strategy,
+        current_price=11.0,
+        risk_policies=policies,
+    )
+    restarted.start(initial_cash=100_000.0)
+    assert restarted.risk._circuit_broken is True
+    assert restarted.tick().orders_placed == 0
+
+
+def test_restart_restores_trailing_high_water_and_executes_exit():
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=13.0)
+    session = runner.start(initial_cash=100_000.0)
+    pos = session.account.positions.get(SYM)
+    pos.quantity = 100
+    pos.available = 100
+    pos.avg_cost = Decimal("10")
+    pos.market_price = Decimal("13")
+    runner.state.snapshot(session)
+
+    restarted_strategy = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    restarted, _ = _build_runner(restarted_strategy, current_price=11.5)
+    restored = restarted.start(initial_cash=100_000.0)
+    report = restarted.tick()
+
+    assert restored.run_id == session.run_id
+    assert report.orders_placed == 1
+    assert restored.account.positions.get(SYM).quantity == 0
+    with session_scope() as s:
+        order = s.scalars(
+            select(OrderRecord).where(OrderRecord.run_id == session.run_id)
+        ).one()
+        assert order.side == OrderSide.SELL
+        tick = s.scalars(
+            select(TickLog).where(TickLog.run_id == session.run_id)
+        ).one()
+        assert tick.per_symbol_json[0]["risk_action"]["type"] == "trailing_stop"
+
+
+def test_restart_ignores_high_water_before_latest_flat_position():
+    strat = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    runner, _ = _build_runner(strat, current_price=20.0)
+    session = runner.start(initial_cash=100_000.0)
+    pos = session.account.positions.get(SYM)
+    pos.quantity = 100
+    pos.available = 100
+    pos.avg_cost = Decimal("10")
+    pos.market_price = Decimal("20")
+    runner.state.snapshot(session)
+
+    pos.quantity = 0
+    pos.available = 0
+    pos.avg_cost = Decimal("0")
+    runner.state.snapshot(session)
+
+    pos.quantity = 100
+    pos.available = 100
+    pos.avg_cost = Decimal("10")
+    pos.market_price = Decimal("11")
+    runner.state.snapshot(session)
+
+    restarted_strategy = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    restarted, _ = _build_runner(restarted_strategy, current_price=10.5)
+    restored = restarted.start(initial_cash=100_000.0)
+    report = restarted.tick()
+
+    assert report.orders_placed == 0
+    assert restarted_strategy.calls == 1
+    assert restored.account.positions.get(SYM).quantity == 100
+
+
+def test_restart_restores_daily_order_count():
+    policies = RiskPolicies(order=OrderPolicy(max_orders_per_day=1))
+    strat = _ScriptedStrategy(signals_per_call=[[_buy(100)]], universe=[SYM])
+    runner, _ = _build_runner(
+        strat,
+        current_price=11.0,
+        risk_policies=policies,
+    )
+    runner.start(initial_cash=100_000.0)
+    runner.tick()
+
+    restarted_strategy = _ScriptedStrategy(signals_per_call=[[]], universe=[SYM])
+    restarted, _ = _build_runner(
+        restarted_strategy,
+        current_price=11.0,
+        risk_policies=policies,
+    )
+    restored = restarted.start(initial_cash=100_000.0)
+    decision = restarted.risk.check_pre_trade(
+        symbol="000002.SZ",
+        side="BUY",
+        quantity=100,
+        price=11.0,
+        account=restored.account,
+    )
+
+    assert restarted.risk._orders_today[market_today()] == 1
+    assert not decision.passed
+    assert decision.rule == "max_orders_per_day"

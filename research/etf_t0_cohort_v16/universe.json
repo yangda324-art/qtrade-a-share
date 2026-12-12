@@ -1,0 +1,93 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v15/universe.json",
+  "selection": [
+    "从沪深交易所上市目录及发行人资料选取窗口前已经上市、尚无合格代表的精确指数。",
+    "同为港股产品可能有市场和持股重叠，不把精确指数不同解释为独立资产。",
+    "不变更 BaoStock、不复权、冻结窗口、完整交易时点、正成交量、价量及停牌规则。"
+  ],
+  "rule_sources": {
+    "SZSE_fund_day_turnover": "https://www.szse.cn/www/investor/warning/t20210104_584079.html",
+    "SZSE_fund_list": "https://fund.szse.cn/marketdata/fundslist/index.html",
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_ETF_scale": "https://www.sse.com.cn/assortment/fund/etf/list/scale/"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159691.SZ",
+      "name": "工银瑞信中证港股通高股息精选 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通高股息精选指数",
+      "benchmark_id": "930839",
+      "listed_on": "2023-04-21",
+      "reason": "与已归档的中证港股通高股息投资指数不是同一指数。",
+      "t0_evidence": "Official fund list, issuer disclosure and SZSE cross-border ETF rules.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-01-23/1224945167.PDF", "https://docs.static.szse.cn/www/market/periodical/month/W020231109584428134851.html"]
+    },
+    {
+      "symbol": "159506.SZ",
+      "name": "富国恒生港股通创新药及医疗保健 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通创新药及医疗保健指数",
+      "benchmark_id": "HSSCHI",
+      "benchmark_previous_name": "恒生港股通医疗保健指数",
+      "listed_on": "2023-07-03",
+      "reason": "HSSCHI 为窗口内更名的同一代码，与 513060 所跟踪的恒生医疗保健指数不同。",
+      "t0_evidence": "SZSE cross-border ETF rules and issuer disclosure of Hong Kong Connect underlying.",
+      "sources": ["https://dataclouds.cninfo.com.cn/sjother/fund/2025/20250617/631ba187b93d41549747f4f5da18803a.pdf", "https://static.cninfo.com.cn/finalpage/2026-06-11/1225363185.PDF"]
+    },
+    {
+      "symbol": "159699.SZ",
+      "name": "广发恒生消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生消费指数",
+      "benchmark_id": "HSCGSI",
+      "listed_on": "2023-08-23",
+      "reason": "为尚无合格代表的恒生消费指数试较早上市的 QDII 产品。",
+      "t0_evidence": "SZSE cross-border ETF rules and issuer listing disclosure.",
+      "sources": ["https://www.gffunds.com.cn/jjgg/flwj/202603/P020260325366779932537.pdf", "https://docs.static.szse.cn/www/market/periodical/month/W020250805527893127270.html"]
+    },
+    {
+      "symbol": "159268.SZ",
+      "name": "汇添富国证港股通消费主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通消费主题指数",
+      "listed_on": "2025-07-21",
+      "reason": "为尚无合格代表的国证港股通消费主题试另一产品。",
+      "t0_evidence": "SZSE cross-border ETF rule and issuer listing disclosure.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-07-17/1225428079.PDF"]
+    },
+    {
+      "symbol": "520720.SH",
+      "name": "国泰中证港股通汽车产业主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数",
+      "listed_on": "2025-09-25",
+      "reason": "检验目前未入库的汽车产业指数代表。",
+      "t0_evidence": "SSE cross-border ETF classification in the 2025-12-31 exchange inventory and issuer disclosure.",
+      "sources": ["https://dataclouds.cninfo.com.cn/sjother2/fund/2026/20260331/2013f2a9f2114bc6bd80bb03aca72568.pdf"]
+    },
+    {
+      "symbol": "159750.SZ",
+      "name": "招商中证香港科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证香港科技指数",
+      "benchmark_id": "931574",
+      "listed_on": "2022-02-14",
+      "reason": "前一代表未通过；该指数不是恒生科技或中证港股通科技，但仍有行业和成份重叠。",
+      "t0_evidence": "SZSE cross-border ETF rules and issuer listing disclosure.",
+      "sources": ["https://www.cmfchina.com/upload/20220209/202202091644373213171.pdf"]
+    }
+  ]
+}

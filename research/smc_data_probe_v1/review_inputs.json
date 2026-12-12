@@ -1,0 +1,41 @@
+{
+  "scope": "Manual review of issuer 2023 annual report copies; two numeric fields and business description only, not complete point-in-time certification",
+  "date_precision": "publication date on reproduced issuer report, Asia/Shanghai; no exchange publication timestamp verified",
+  "earliest_use_policy": "Next exchange session strictly after publication date; not report period end, approval date, or vendor update timestamp",
+  "reports": {
+    "sh600020": {
+      "publication_date": "2024-04-11",
+      "period_end": "2023-12-31",
+      "revenue_cny": "5702818919.69",
+      "parent_net_income_cny": "828427390.67",
+      "business_keyword": "公路运输业",
+      "business_assessment": "Toll-road operation is consistent with broad road-transport classification, not proof of dated membership for every taxonomy",
+      "prior_year_comparative_note": "2022 parent net income appears as 140174118.39 adjusted vs 140489913.50 before adjustment in the 2023 report; never backfill these revised values into pre-disclosure features"
+    },
+    "sz000006": {
+      "publication_date": "2024-04-27",
+      "period_end": "2023-12-31",
+      "revenue_cny": "2810603447.85",
+      "parent_net_income_cny": "-802652783.79",
+      "business_keyword": "房地产开发",
+      "business_assessment": "Property development is consistent with broad real-estate classification; not a verified 2020-2024 membership timeline"
+    },
+    "sz300027": {
+      "publication_date": "2024-04-30",
+      "period_end": "2023-12-31",
+      "revenue_cny": "666228357.19",
+      "parent_net_income_cny": "-538831821.62",
+      "business_keyword": "影视业务",
+      "business_assessment": "Film/media production is consistent with broad media classification; historical SECNAME must not inherit the current ST label",
+      "prior_year_comparative_note": "2022 parent net income appears as -981811954.07 adjusted vs -981144436.87 before adjustment in the 2023 report"
+    }
+  },
+  "industry_limitations": [
+    "VARYDATE is not a verified historical publication timestamp",
+    "CSRC 2012 classifications have VARYDATE earlier than 2012 in all three samples",
+    "F008C is a present-day latest-record flag, never a historical universe filter",
+    "SECNAME can be a current name, never infer historical ST status from it",
+    "008003, 008018 and other classification codes are separate taxonomies/versions",
+    "The annual-report business review supports a single reporting-period description, not every historical date or exact sector-index membership"
+  ]
+}

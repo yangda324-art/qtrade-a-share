@@ -1,0 +1,100 @@
+{
+  "schema": "retrospective_delisting_review_v1",
+  "usage": "audit_only_not_features_or_universe_filter",
+  "checked_at": "2026-11-06T03:16:49+00:00",
+  "scope": "Seven early-ending vendor series in the frozen 100-stock cohort. Primary issuer notices were read retrospectively. Source document dates are not verified point-in-time availability timestamps. URLs are reference evidence, not locally archived PDF hashes.",
+  "terminal_proceeds_policy": "Unknown. Do not assume zero recovery, cash liquidation at last close, or automatic liquidation on delisting. Retain every original cohort member.",
+  "events": [
+    {
+      "code": "sh.600393",
+      "delisting_date": "2023-07-18",
+      "notice_last_trading_date": null,
+      "sources": [{
+        "publisher": "Guangzhou Yuetai Group Co., Ltd.",
+        "evidence_type": "issuer_notice_on_broker_mirror",
+        "notice_number": "2023-047",
+        "document_date": "2023-07-12",
+        "url": "https://www.cczq.com/home/uploads/2023/07-13/08-57-320883-448235722.pdf",
+        "locator": "PDF pages 1-2: delisting date and no delisting consolidation period; page 4: signature date"
+      }]
+    },
+    {
+      "code": "sz.000150",
+      "delisting_date": "2023-06-09",
+      "notice_last_trading_date": null,
+      "sources": [{
+        "publisher": "Yihua Healthcare Co., Ltd. / Securities Times disclosure edition",
+        "evidence_type": "issuer_notice_in_disclosure_newspaper",
+        "notice_number": "2023-77",
+        "document_date": "2023-06-09",
+        "url": "https://epaper.stcn.com/att/202306/09/6e9901ea-348f-4af9-ba45-be15b8eea2cf.pdf",
+        "locator": "B42, issuer notice 2023-77: section 1 item 5, delisting date; no consolidation period"
+      }]
+    },
+    {
+      "code": "sz.000760",
+      "delisting_date": "2021-07-23",
+      "notice_last_trading_date": "2021-07-22",
+      "sources": [{
+        "publisher": "Steyr Motors Co., Ltd. / CNINFO",
+        "evidence_type": "issuer_notice_on_designated_disclosure_platform",
+        "notice_number": "2021-67",
+        "document_date": "2021-07-22",
+        "url": "https://static.cninfo.com.cn/finalpage/2021-07-23/1210550625.PDF",
+        "locator": "PDF page 1: last trading and delisting dates; page 2: signature date"
+      }]
+    },
+    {
+      "code": "sz.002002",
+      "delisting_date": "2024-03-18",
+      "notice_last_trading_date": null,
+      "sources": [{
+        "publisher": "Hongda Xingye Co., Ltd. / SZSE",
+        "evidence_type": "issuer_notice_on_exchange",
+        "notice_number": "2024-029",
+        "document_date": "2024-03-18",
+        "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2024-03-18/18824cd6-4895-444d-bbba-f72c0607bae5.PDF",
+        "locator": "PDF pages 1-2: stock 002002 delisting date, no consolidation period. This review does not cover bond 128085."
+      }]
+    },
+    {
+      "code": "sz.002417",
+      "delisting_date": "2023-07-10",
+      "notice_last_trading_date": "2023-07-07",
+      "sources": [{
+        "publisher": "Shennan Jinke Co., Ltd. / SZSE",
+        "evidence_type": "issuer_notice_on_exchange",
+        "notice_number": "2023-054",
+        "document_date": "2023-07-10",
+        "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2023-07-07/a94214ac-9a88-4d5b-a934-d31bd74c48ce.PDF",
+        "locator": "PDF page 1: last trading and delisting dates; document signature is July 10 despite July 7 URL path"
+      }]
+    },
+    {
+      "code": "sz.002473",
+      "delisting_date": "2022-06-22",
+      "notice_last_trading_date": "2022-06-21",
+      "sources": [{
+        "publisher": "Ningbo Sunlight Electrical Appliance Co., Ltd. / SZSE",
+        "evidence_type": "issuer_notice_on_exchange",
+        "notice_number": "2022-068",
+        "document_date": "2022-06-21",
+        "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2022-06-22/04d07de7-4841-4852-8493-7b41c849dacb.PDF",
+        "locator": "PDF pages 1-2: last trading and delisting dates; page 4: signature date"
+      }]
+    },
+    {
+      "code": "sz.300273",
+      "delisting_date": "2023-07-06",
+      "notice_last_trading_date": "2023-07-05",
+      "sources": [{
+        "publisher": "Zhuhai Hokai Medical Instruments Co., Ltd. / SZSE",
+        "evidence_type": "issuer_notice_on_exchange",
+        "notice_number": "2023-083",
+        "document_date": "2023-07-05",
+        "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2023-07-05/776889cd-c8c1-48fb-b1a4-d0cf4819e8fd.PDF",
+        "locator": "PDF page 1: last trading and delisting dates; page 3: signature date"
+      }]
+    }
+  ]
+}

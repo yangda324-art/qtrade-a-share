@@ -1,0 +1,50 @@
+{
+  "study_id": "short_term_reversal_v1",
+  "status": "data_review_before_signal_evaluation",
+  "recorded_on": "2026-11-05",
+  "data_snapshot": "cache_audit_2026-11-05.json",
+  "data_start": "2023-01-01",
+  "data_end": "2025-12-31",
+  "adjust": "qfq",
+  "symbols": [
+    "000001.SZ", "000333.SZ", "000725.SZ", "002415.SZ", "002594.SZ",
+    "300750.SZ", "300760.SZ", "600031.SH", "600036.SH", "600276.SH",
+    "600309.SH", "600519.SH", "600690.SH", "600887.SH", "600900.SH",
+    "601012.SH", "601088.SH", "601318.SH", "601766.SH", "601899.SH",
+    "603501.SH"
+  ],
+  "universe_policy": "All 21 locally cached daily symbols at plan creation; availability sample, not a point-in-time market universe.",
+  "signal": {
+    "base_factor": "ret_5",
+    "direction": "low",
+    "lookback_sessions": 5,
+    "definition": "-(5-session stock return - same-date equal-weight universe mean return)",
+    "industry_neutral": false
+  },
+  "primary_label": {
+    "horizon_sessions": 5,
+    "definition": "forward close-to-close return; prediction diagnostic, not executable PnL"
+  },
+  "secondary_label_horizons": [1],
+  "groups": 5,
+  "periods": {
+    "train": {"start": "2023-01-01", "end": "2024-12-31"},
+    "validation": {"start": "2025-01-01", "end": "2025-06-30"},
+    "reserved_test": {"start": "2025-07-01", "end": "2025-12-31"}
+  },
+  "purge_policy": "Label end must remain inside its split, strictly before the next split starts.",
+  "gap_policy": "Reindex to one shared session calendar, preserving missing cells. Never compress to the intersection of available dates. No forward filling or row-shift labels across missing sessions; incomplete windows are unavailable and counted explicitly.",
+  "known_suspensions": [
+    {
+      "symbol": "601088.SH",
+      "start": "2025-08-04",
+      "last_suspended_session": "2025-08-15",
+      "resumed_on": "2025-08-18",
+      "source": "https://static.cninfo.com.cn/finalpage/2025-08-16/1224500923.PDF"
+    }
+  ],
+  "selection_policy": "One fixed hypothesis; no factor grid, transforms, interaction search, or direction selection from validation.",
+  "resource_limits": {"max_symbols": 30, "max_daily_rows": 100000, "workers": 1},
+  "reserved_test_policy": "Do not compute signal or strategy metrics until data review and validation protocol are frozen. Prior use of these dates is unknown; this is not a guaranteed virgin holdout.",
+  "execution_evaluation": "Deferred: next-session execution, costs, turnover, price limits, suspensions and T+1 must be assessed separately."
+}

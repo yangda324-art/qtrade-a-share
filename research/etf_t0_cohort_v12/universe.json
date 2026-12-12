@@ -1,0 +1,131 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v11/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159892.SZ",
+      "name": "华夏恒生生物科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生生物科技指数",
+      "listed_on": "2021-10-19",
+      "reason": "同指数替代；区别恒生创新药和恒生医疗保健。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2026-07-20/fa1fbe5b-4848-4805-8570-f67c8ff18ced.PDF"
+      ],
+      "replaces_nonadmitted": "513280.SH"
+    },
+    {
+      "symbol": "513220.SH",
+      "name": "招商中证全球中国互联网 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证全球中国互联网指数",
+      "listed_on": "2022-07-15",
+      "reason": "不同于中证海外中国互联网 30 和 50。保留基金产品和券商日内回转口径出处。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-20/513220_20260320_WH42.pdf",
+        "https://www.ctsec.com/agedNews/detail/9317556"
+      ]
+    },
+    {
+      "symbol": "159312.SZ",
+      "name": "广发恒指港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒指港股通指数",
+      "listed_on": "2024-11-08",
+      "reason": "公告和中期报告显示为恒指港股通指数，不是普通恒生指数。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/www/disclosure/notice/fund/t20241105_610374.html",
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-31/9aa6b165-1d7b-4097-ae9b-616e06d0e044.PDF"
+      ]
+    },
+    {
+      "symbol": "159788.SZ",
+      "name": "易方达中证港股通中国 100 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通中国100指数",
+      "listed_on": "2022-03-02",
+      "reason": "不同于中华交易服务港股通精选 100 和中证港股通 50。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-01-08/1224923546.PDF",
+        "https://static.cninfo.com.cn/finalpage/2026-07-21/1225432593.PDF"
+      ]
+    },
+    {
+      "symbol": "159125.SZ",
+      "name": "招商国证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数",
+      "listed_on": "2025-11-06",
+      "reason": "换用已上市的同基准产品；区分国证、中证和恒生科技。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/www/fund/dynamic/t20251103_617021.html"
+      ],
+      "replaces_nonadmitted": "159636.SZ"
+    },
+    {
+      "symbol": "159265.SZ",
+      "name": "鹏华国证港股通消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通消费主题指数",
+      "listed_on": "2025-07-02",
+      "reason": "同指数替代。中证港股通消费不计为该基准。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20250627_614596.html"
+      ],
+      "replaces_nonadmitted": "159245.SZ"
+    },
+    {
+      "symbol": "159109.SZ",
+      "name": "景顺长城恒生港股通 50 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通50指数",
+      "listed_on": "2025-10-10",
+      "reason": "恒生指数公司的港股通 50，与中证港股通 50 是不同口径；尝试同指数替代。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20250929_616377.html",
+        "https://www.igwfmc.com/upload/flwj/20260522/2026-05-23%E6%99%AF%E9%A1%BA%E9%95%BF%E5%9F%8E%E6%81%92%E7%94%9F%E6%B8%AF%E8%82%A1%E9%80%9A50%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%91%E5%9F%BA%E9%87%91%E4%BA%A7%E5%93%81%E8%B5%84%E6%96%99%E6%A6%82%E8%A6%81%E6%9B%B4%E6%96%B0.pdf"
+      ],
+      "replaces_nonadmitted": "520950.SH"
+    },
+    {
+      "symbol": "511070.SH",
+      "name": "南方上证基准做市公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证基准做市公司债指数",
+      "listed_on": "2025-01-22",
+      "reason": "试采较早上市的同指数替代产品，仍纳入债券对照。",
+      "t0_evidence": "SSE bond ETF rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-01-17/511070_20250117_TE40.pdf"
+      ],
+      "replaces_nonadmitted": "511200.SH"
+    }
+  ]
+}

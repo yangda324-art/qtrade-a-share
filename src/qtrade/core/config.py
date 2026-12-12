@@ -77,6 +77,11 @@ class MarketCfg(BaseModel):
     fees: FeesCfg = Field(default_factory=FeesCfg)
 
 
+class MarketDataCfg(BaseModel):
+    # False 时行情 HTTP 绕过环境变量和 macOS 系统代理；不影响 LLM 等其他请求。
+    trust_env_proxy: bool = False
+
+
 class LLMCfg(BaseModel):
     provider: str = "deepseek"
     deep_model: str = "deepseek-reasoner"
@@ -145,6 +150,7 @@ class Settings(BaseSettings):
     app: AppCfg = Field(default_factory=AppCfg)
     paths: PathsCfg = Field(default_factory=PathsCfg)
     market: MarketCfg = Field(default_factory=MarketCfg)
+    market_data: MarketDataCfg = Field(default_factory=MarketDataCfg)
     llm: LLMCfg = Field(default_factory=LLMCfg)
     agents: AgentsCfg = Field(default_factory=AgentsCfg)
     scheduler: SchedulerCfg = Field(default_factory=SchedulerCfg)

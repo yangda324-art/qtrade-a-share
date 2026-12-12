@@ -13,10 +13,9 @@
 """
 from __future__ import annotations
 
-from decimal import Decimal
-
 from qtrade.core.logging import get_logger
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 
 log = get_logger(__name__)
 
@@ -38,13 +37,18 @@ class MomentumStrategy(Strategy):
 
         close = df["close"]
         n_return = float(close.iloc[-1] / close.iloc[-1 - self.lookback] - 1)
-        ma_exit = close.rolling(self.exit_ma).mean().iloc[-1]
+        exit_close = close.tail(self.exit_ma)
+        ma_exit = exit_close.rolling(self.exit_ma).mean().iloc[-1]
         price = float(close.iloc[-1])
         pos = ctx.account.positions.get(ctx.symbol)
 
         if pos.quantity == 0 and n_return >= self.entry_return:
-            target_value = ctx.account.total_assets * Decimal(str(self.position_pct))
-            shares = int(target_value / Decimal(str(price)) // 100) * 100
+            shares = buffered_target_shares(
+                total_assets=ctx.account.total_assets,
+                signal_price=price,
+                target_pct=self.position_pct,
+                symbol=ctx.symbol,
+            )
             if shares >= 100:
                 return [Signal(
                     symbol=ctx.symbol, action="BUY", quantity=shares,

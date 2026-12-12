@@ -265,7 +265,11 @@ def _quotes_item(
             missing.append(sym)
             rows.append({"symbol": sym, "status": "missing"})
             continue
-        reject_reason = quote.realtime_reject_reason(max_age_seconds=max_age_seconds, now=now)
+        reject_reason = quote.realtime_reject_reason(
+            max_age_seconds=max_age_seconds,
+            now=now,
+            require_trading_session=True,
+        )
         if reject_reason is None:
             tradeable_count += 1
         else:
@@ -287,14 +291,19 @@ def _quotes_item(
             f"{tradeable_count}/{len(symbols)} 个标的可用于实时模拟",
             data={"quotes": rows},
         )
+    outside_session_only = bool(rows) and not missing and all(
+        row.get("reject_reason") == "outside_trading_session" for row in rows
+    )
     if tradeable_count == 0:
-        status: PaperCheckStatus = "FAIL"
+        status: PaperCheckStatus = "WARN" if outside_session_only else "FAIL"
     else:
         status = "WARN"
     problems = []
     if missing:
         problems.append(f"缺失 {','.join(missing)}")
-    if rejected:
+    if outside_session_only:
+        problems.append("当前休市，行情仅用于展示")
+    elif rejected:
         problems.append(f"不可模拟 {','.join(rejected)}")
     return PaperCheckItem(
         "实时行情",

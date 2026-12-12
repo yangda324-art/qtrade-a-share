@@ -15,6 +15,7 @@ import requests
 
 from qtrade.core.exceptions import DataError
 from qtrade.data.adapters.base import DataAdapter
+from qtrade.data.http import create_market_data_session
 from qtrade.data.schema import AdjustMode, normalize_symbol, split_symbol
 
 _EASTMONEY_KLINE_URL = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
@@ -38,9 +39,14 @@ class EastMoneyKlineAdapter(DataAdapter):
 
     name = "eastmoney_kline"
 
-    def __init__(self, *, timeout_s: float = 8.0) -> None:
+    def __init__(
+        self,
+        *,
+        timeout_s: float = 8.0,
+        session: requests.Session | None = None,
+    ) -> None:
         self.timeout_s = timeout_s
-        self._session = requests.Session()
+        self._session = session or create_market_data_session()
 
     def fetch_daily_bars(
         self,

@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from qtrade.core.logging import get_logger
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 
 log = get_logger(__name__)
 
@@ -29,7 +30,8 @@ class MACrossStrategy(Strategy):
         if len(df) < self.slow + 1:
             return []
 
-        close = df["close"]
+        # The final two slow averages only depend on the latest slow + 1 rows.
+        close = df["close"].tail(self.slow + 1)
         fast_ma = close.rolling(self.fast).mean()
         slow_ma = close.rolling(self.slow).mean()
 
@@ -42,9 +44,14 @@ class MACrossStrategy(Strategy):
 
         if prev_diff <= 0 and curr_diff > 0 and pos.quantity == 0:
             # 金叉买入：按目标仓位比例分配
-            target_value = ctx.account.total_assets * Decimal(str(self.position_pct))
             price = Decimal(str(df["close"].iloc[-1]))
-            shares = int(target_value / price // 100) * 100   # 整百股
+            target_value = ctx.account.total_assets * Decimal(str(self.position_pct))
+            shares = buffered_target_shares(
+                total_assets=ctx.account.total_assets,
+                signal_price=price,
+                target_pct=self.position_pct,
+                symbol=ctx.symbol,
+            )
             if shares >= 100:
                 signals.append(
                     Signal(
@@ -59,8 +66,8 @@ class MACrossStrategy(Strategy):
                 # 资金/仓位限制下连一手都买不起 —— 告警，避免用户以为策略没工作
                 one_lot_cost = price * 100
                 log.warning(
-                    "{}: 检测到金叉但买不起一手 | 目标仓位 {:.0f}元 < 一手 {:.0f}元 (单价 {:.2f}) | "
-                    "建议：①--initial-cash 调大 ②--symbol 换成低价票 ③ 上调 position_pct",
+                    "{}: 检测到金叉但预留次日价格波动后不足一手 | 目标仓位 {:.0f}元 | "
+                    "当前一手 {:.0f}元 (单价 {:.2f}) | 建议：①--initial-cash 调大 ②--symbol 换成低价票",
                     ctx.symbol, float(target_value), float(one_lot_cost), float(price),
                 )
         elif prev_diff >= 0 and curr_diff < 0 and pos.available > 0:

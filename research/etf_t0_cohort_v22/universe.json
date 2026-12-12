@@ -1,0 +1,42 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v21/universe.json",
+  "selection": [
+    "Reconcile the disclosed listing catalogue against every prior minute-trial manifest and admitted benchmark.",
+    "Do not count alternate codes for admitted benchmarks, listed-after-start products, LOFs, cash funds, or documented trading halts.",
+    "Use the existing exact BaoStock calendar, timestamp, OHLCV and amount/volume admission rules."
+  ],
+  "catalogue_snapshot": {
+    "listing_cutoff": "2026-01-04",
+    "szse_source": "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1",
+    "szse_xlsx_sha256": "691842bb93a2652dc1e45c6a601f7b29e32fd1fdec7ee3686e9b0234c2a7c118",
+    "szse_fund_rows": 1097,
+    "szse_pre_cutoff_etf_rows": 583
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159687.SZ",
+      "name": "\u5357\u65b9\u4e9a\u592a\u7cbe\u9009 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "\u5bcc\u65f6\u4e9a\u592a\u7cbe\u9009\u6307\u6570",
+      "listed_on": "2022-12-30",
+      "reason": "Adds an Asia-Pacific benchmark absent from the 34 admitted benchmarks. The issuer confirms an index-name change only, effective 2026-05-08, with index methodology unchanged.",
+      "t0_evidence": "SZSE listing notice; competitive secondary-market same-day turnaround",
+      "sources": [
+        "https://fund.szse.cn/dynamic/t20221227_598005.html",
+        "https://www.nffund.com/main/files/2026/04/29/539516355649.pdf"
+      ]
+    }
+  ]
+}

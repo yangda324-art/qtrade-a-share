@@ -2,24 +2,33 @@
 
 This module is deliberately model-free: it generates simple price/volume factors
 from historical bars and evaluates them against future returns with an
-in-sample / out-of-sample split. It does not trade, simulate orders, or touch
+purged training / validation split. It does not trade, simulate orders, or touch
 runtime state.
 """
 from __future__ import annotations
 
 import csv
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from itertools import combinations
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
 from qtrade.core.time import utcnow
-from qtrade.data.loader import DataLoader, get_loader
+
+if TYPE_CHECKING:
+    from qtrade.data.loader import DataLoader
+
+
+def get_loader() -> DataLoader:
+    """Keep offline factor imports free of default-loader IO side effects."""
+    from qtrade.data.loader import get_loader as default_loader
+
+    return default_loader()
 
 
 @dataclass(frozen=True)
@@ -30,6 +39,8 @@ class FactorWindowScore:
     top_return: float
     bottom_return: float
     spread_return: float
+    n_ic_dates: int = 0
+    n_spread_dates: int = 0
 
 
 @dataclass(frozen=True)
@@ -46,7 +57,11 @@ class FactorScore:
 
     @property
     def stable_rank_ic_sign(self) -> bool:
-        return self.train.rank_ic == 0 or self.test.rank_ic == 0 or self.train.rank_ic * self.test.rank_ic > 0
+        return (
+            math.isfinite(self.train.rank_ic)
+            and math.isfinite(self.test.rank_ic)
+            and self.train.rank_ic * self.test.rank_ic > 0
+        )
 
     def to_row(self) -> dict[str, Any]:
         return {
@@ -66,6 +81,10 @@ class FactorScore:
             "train_spread_return": self.train.spread_return,
             "test_spread_return": self.test.spread_return,
             "stable_rank_ic_sign": self.stable_rank_ic_sign,
+            "train_ic_dates": self.train.n_ic_dates,
+            "test_ic_dates": self.test.n_ic_dates,
+            "train_spread_dates": self.train.n_spread_dates,
+            "test_spread_dates": self.test.n_spread_dates,
         }
 
 
@@ -78,12 +97,18 @@ class FactorMiningReport:
     train_ratio: float
     rows: list[FactorScore]
     generated_at: datetime = field(default_factory=utcnow)
+    sort_by: str = "train_rank_ic_abs"
+
+    @property
+    def best_by_train_rank_ic_abs(self) -> FactorScore | None:
+        valid = [row for row in self.rows if math.isfinite(row.train.rank_ic)]
+        return max(valid, key=lambda row: abs(row.train.rank_ic), default=None)
 
     @property
     def best_by_test_rank_ic_abs(self) -> FactorScore | None:
-        if not self.rows:
-            return None
-        return max(self.rows, key=lambda row: abs(row.test.rank_ic))
+        """Exploratory validation statistic, not an independent test selection."""
+        valid = [row for row in self.rows if math.isfinite(row.test.rank_ic)]
+        return max(valid, key=lambda row: abs(row.test.rank_ic), default=None)
 
 
 @dataclass(frozen=True)
@@ -103,6 +128,8 @@ class FactorLayerWindow:
     monotonicity: float
     turnover: float
     buckets: list[FactorLayerBucket]
+    n_ic_dates: int = 0
+    n_layer_dates: int = 0
 
 
 @dataclass(frozen=True)
@@ -122,9 +149,9 @@ class FactorLayerReport:
     @property
     def stable_spread_sign(self) -> bool:
         return (
-            self.train.spread_return == 0
-            or self.test.spread_return == 0
-            or self.train.spread_return * self.test.spread_return > 0
+            math.isfinite(self.train.spread_return)
+            and math.isfinite(self.test.spread_return)
+            and self.train.spread_return * self.test.spread_return > 0
         )
 
     def to_rows(self) -> list[dict[str, Any]]:
@@ -146,6 +173,10 @@ class FactorLayerReport:
                         "monotonicity": window.monotonicity,
                         "turnover": window.turnover,
                         "stable_spread_sign": self.stable_spread_sign,
+                        "ic_dates": window.n_ic_dates,
+                        "layer_dates": window.n_layer_dates,
+                        "evaluation_basis": "daily_cross_section_v2",
+                        "test_role": "validation",
                     }
                 )
         return rows
@@ -165,6 +196,9 @@ def run_factor_mining(
 ) -> FactorMiningReport:
     if not symbols:
         raise ValueError("至少需要一个标的")
+    symbols = list(dict.fromkeys(symbols))
+    if len(symbols) < 3:
+        raise ValueError("横截面 IC 至少需要 3 个不同标的；单股请使用 factor-backtest")
     if horizon_days <= 0:
         raise ValueError("horizon_days 必须为正数")
     if not 0.1 <= train_ratio <= 0.9:
@@ -225,6 +259,9 @@ def run_factor_layering(
 ) -> FactorLayerReport:
     if not symbols:
         raise ValueError("至少需要一个标的")
+    symbols = list(dict.fromkeys(symbols))
+    if len(symbols) < max(3, groups):
+        raise ValueError("横截面分层至少需要 3 个不同标的，且标的数不能少于 groups")
     if not factor_name:
         raise ValueError("factor_name 不能为空")
     if horizon_days <= 0:
@@ -255,7 +292,10 @@ def run_factor_layering(
         raise ValueError(f"未知因子：{factor_name}（可用示例：{list(candidates)[:12]}）")
     expression, values = candidates[factor_name]
     sample = _factor_sample(factor_data, values)
-    train, test = _split_by_date(sample, train_ratio=train_ratio)
+    train, test = _split_by_date(
+        sample, train_ratio=train_ratio,
+        split_date=_validation_start(factor_data, train_ratio=train_ratio),
+    )
     return FactorLayerReport(
         symbols=list(symbols),
         factor=factor_name,
@@ -279,7 +319,7 @@ def build_factor_candidates(
     base_cols = [
         col
         for col in factor_data.columns
-        if col not in {"date", "symbol", "target_return"}
+        if col not in {"date", "symbol", "target_return", "label_end_date"}
     ]
     candidates: dict[str, tuple[str, pd.Series]] = {}
     for col in base_cols:
@@ -327,6 +367,108 @@ def compute_factor_series(
     return candidates[factor_name][1]
 
 
+def compute_latest_factor_value(
+    df: pd.DataFrame,
+    *,
+    factor_name: str,
+    windows: list[int] | None = None,
+    include_interactions: bool = False,
+    max_interactions: int = 50,
+) -> float:
+    """Compute only the latest value of one factor from chronological bars."""
+    if df.empty:
+        return float("nan")
+    resolved_windows = sorted(set(windows or [5, 20, 60]))
+    if any(window <= 1 for window in resolved_windows):
+        raise ValueError("window 必须大于 1")
+
+    candidate_names = _factor_candidate_names(
+        resolved_windows,
+        include_interactions=include_interactions,
+        max_interactions=max_interactions,
+    )
+    if factor_name not in candidate_names:
+        raise ValueError(f"未知因子：{factor_name}（可用示例：{candidate_names[:12]}）")
+
+    if "__x__" in factor_name:
+        left, right = factor_name.split("__x__", 1)
+        components = (left, right)
+        transform = "interaction"
+    elif factor_name.endswith("__signed_square"):
+        components = (factor_name.removesuffix("__signed_square"),)
+        transform = "signed_square"
+    elif factor_name.endswith("__square"):
+        components = (factor_name.removesuffix("__square"),)
+        transform = "square"
+    else:
+        components = (factor_name,)
+        transform = "raw"
+
+    required_rows = max(_factor_window(component) for component in components) + 1
+    work = df.tail(required_rows).copy()
+    if "date" in work.columns:
+        work["date"] = pd.to_datetime(work["date"])
+        work = work.sort_values("date").reset_index(drop=True)
+    values = [_latest_base_factor_value(work, component) for component in components]
+    if transform == "interaction":
+        return values[0] * values[1]
+    if transform == "square":
+        return values[0] ** 2
+    if transform == "signed_square":
+        return values[0] * abs(values[0])
+    return values[0]
+
+
+def _factor_candidate_names(
+    windows: list[int],
+    *,
+    include_interactions: bool,
+    max_interactions: int,
+) -> list[str]:
+    base_names = [
+        f"{prefix}_{window}"
+        for window in windows
+        for prefix in ("ret", "volatility", "ma_gap", "volume_ratio", "range_mean")
+    ]
+    names = [
+        name
+        for base_name in base_names
+        for name in (base_name, f"{base_name}__square", f"{base_name}__signed_square")
+    ]
+    if include_interactions:
+        for idx, (left, right) in enumerate(combinations(base_names, 2)):
+            if idx >= max_interactions:
+                break
+            names.append(f"{left}__x__{right}")
+    return names
+
+
+def _factor_window(factor_name: str) -> int:
+    _, separator, window = factor_name.rpartition("_")
+    if not separator:
+        raise ValueError(f"无法解析因子窗口：{factor_name}")
+    return int(window)
+
+
+def _latest_base_factor_value(df: pd.DataFrame, factor_name: str) -> float:
+    prefix, _, _ = factor_name.rpartition("_")
+    window = _factor_window(factor_name)
+    close = df["close"].astype(float)
+    if prefix == "ret":
+        return float(close.pct_change(window).iloc[-1])
+    if prefix == "volatility":
+        return float(close.pct_change().rolling(window).std().iloc[-1])
+    if prefix == "ma_gap":
+        return float(close.iloc[-1] / close.rolling(window).mean().iloc[-1] - 1)
+    if prefix == "volume_ratio":
+        volume = df["volume"].astype(float)
+        return float(volume.iloc[-1] / volume.rolling(window).mean().iloc[-1] - 1)
+    if prefix == "range_mean":
+        daily_range = (df["high"].astype(float) - df["low"].astype(float)) / close
+        return float(daily_range.rolling(window).mean().iloc[-1])
+    raise ValueError(f"未知基础因子：{factor_name}")
+
+
 def evaluate_factor(
     factor_data: pd.DataFrame,
     *,
@@ -337,7 +479,10 @@ def evaluate_factor(
     train_ratio: float,
 ) -> FactorScore:
     sample = _factor_sample(factor_data, values)
-    train, test = _split_by_date(sample, train_ratio=train_ratio)
+    train, test = _split_by_date(
+        sample, train_ratio=train_ratio,
+        split_date=_validation_start(factor_data, train_ratio=train_ratio),
+    )
     return FactorScore(
         name=name,
         expression=expression,
@@ -351,37 +496,24 @@ def evaluate_factor(
     )
 
 
-def sort_factor_scores(rows: list[FactorScore], *, sort_by: str = "test_rank_ic_abs") -> list[FactorScore]:
+def sort_factor_scores(rows: list[FactorScore], *, sort_by: str = "train_rank_ic_abs") -> list[FactorScore]:
     key_func = _FACTOR_SORT_KEYS.get(sort_by)
     if key_func is None:
         raise ValueError(f"未知因子排序指标：{sort_by}（可用：{list(_FACTOR_SORT_KEYS)}）")
-    return sorted(rows, key=key_func, reverse=True)
+    return sorted(
+        rows, key=lambda row: key_func(row) if math.isfinite(key_func(row)) else -math.inf,
+        reverse=True,
+    )
 
 
 def limit_factor_report(report: FactorMiningReport, *, top: int | None) -> FactorMiningReport:
     if top is None or top <= 0:
         return report
-    return FactorMiningReport(
-        symbols=report.symbols,
-        start=report.start,
-        end=report.end,
-        horizon_days=report.horizon_days,
-        train_ratio=report.train_ratio,
-        rows=report.rows[:top],
-        generated_at=report.generated_at,
-    )
+    return replace(report, rows=report.rows[:top])
 
 
-def sort_factor_report(report: FactorMiningReport, *, sort_by: str = "test_rank_ic_abs") -> FactorMiningReport:
-    return FactorMiningReport(
-        symbols=report.symbols,
-        start=report.start,
-        end=report.end,
-        horizon_days=report.horizon_days,
-        train_ratio=report.train_ratio,
-        rows=sort_factor_scores(report.rows, sort_by=sort_by),
-        generated_at=report.generated_at,
-    )
+def sort_factor_report(report: FactorMiningReport, *, sort_by: str = "train_rank_ic_abs") -> FactorMiningReport:
+    return replace(report, rows=sort_factor_scores(report.rows, sort_by=sort_by), sort_by=sort_by)
 
 
 def factor_report_to_markdown(report: FactorMiningReport) -> str:
@@ -391,17 +523,24 @@ def factor_report_to_markdown(report: FactorMiningReport) -> str:
         f"- 生成时间: {report.generated_at.isoformat()}",
         f"- 标的: {','.join(report.symbols)}",
         f"- 区间: {report.start.isoformat()} → {report.end.isoformat()}",
-        f"- 预测目标: 未来 {report.horizon_days} 日收益",
-        f"- 样本切分: {report.train_ratio:.0%} 样本内 / {1 - report.train_ratio:.0%} 样本外",
+        f"- 预测目标: 未来 {report.horizon_days} 根日线的收盘到收盘收益（非成交收益）",
+        f"- 日期切分: {report.train_ratio:.0%} 训练 / {1 - report.train_ratio:.0%} 验证；跨界训练标签已剔除",
+        f"- 排序依据: {report.sort_by}",
+        "- 统计口径: daily_cross_section_v2；逐日横截面 IC/Rank IC 和分组收益，再按日期等权平均",
+        "- 无效日期跳过；nan 表示不可计算，不是零收益；5 组完整的日期才计入 Top-Bottom",
+        "- test 字段为验证集；若据此选因子或调参，必须另留未查看的最终测试区间",
+        "- Top-Bottom 未扣成本、未计可交易性，不代表可实现的多空收益；旧版混合统计不可直接比较",
     ]
-    best = report.best_by_test_rank_ic_abs
+    best = report.best_by_train_rank_ic_abs
     if best:
-        lines.append(f"- 样本外 Rank IC 绝对值最高: {best.name} ({best.test.rank_ic:.4f})")
+        lines.append(f"- 训练集 Rank IC 绝对值最高（当前表内）: {best.name} ({best.train.rank_ic:.4f})")
+    if report.sort_by.startswith("test_"):
+        lines.append("- 警告: 本报告按验证集排序，仅用于探索，不是独立样本外检验")
     lines.extend(
         [
             "",
-            "| 因子 | 表达式 | 样本内 Rank IC | 样本外 Rank IC | 样本外 IC | 样本外 Top-Bottom | 稳定同向 | 样本外 N |",
-            "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |",
+            "| 因子 | 表达式 | 训练 Rank IC | 验证 Rank IC | 验证 IC | 验证 Top-Bottom | 同向 | 验证 N | IC天数(训练/验证) | 分组天数(训练/验证) |",
+            "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- | --- |",
         ]
     )
     for row in report.rows:
@@ -414,7 +553,9 @@ def factor_report_to_markdown(report: FactorMiningReport) -> str:
             f"{row.test.ic:.4f} | "
             f"{row.test.spread_return:.4%} | "
             f"{'yes' if row.stable_rank_ic_sign else 'no'} | "
-            f"{row.test.n_obs} |"
+            f"{row.test.n_obs} | "
+            f"{row.train.n_ic_dates}/{row.test.n_ic_dates} | "
+            f"{row.train.n_spread_dates}/{row.test.n_spread_dates} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -430,7 +571,11 @@ def write_factor_report_markdown(report: FactorMiningReport, path: str | Path) -
 def write_factor_report_csv(report: FactorMiningReport, path: str | Path) -> Path:
     out = Path(path).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    rows = [row.to_row() for row in report.rows]
+    rows = [
+        {**row.to_row(), "evaluation_basis": "daily_cross_section_v2",
+         "sort_by": report.sort_by, "test_role": "validation"}
+        for row in report.rows
+    ]
     fieldnames = list(rows[0]) if rows else []
     with out.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -448,22 +593,25 @@ def factor_layer_report_to_markdown(report: FactorLayerReport) -> str:
         f"- 因子: {report.factor}",
         f"- 表达式: {report.expression}",
         f"- 区间: {report.start.isoformat()} → {report.end.isoformat()}",
-        f"- 预测目标: 未来 {report.horizon_days} 日收益",
+        f"- 预测目标: 未来 {report.horizon_days} 根日线的收盘到收盘收益（非成交收益）",
         f"- 分组数: {report.groups}",
-        f"- 样本切分: {report.train_ratio:.0%} 样本内 / {1 - report.train_ratio:.0%} 样本外",
-        f"- 样本外 Top-Bottom: {report.test.spread_return:.4%}",
-        f"- 样本外换手率估算: {report.test.turnover:.2%}",
-        f"- 样本内/样本外价差同向: {'yes' if report.stable_spread_sign else 'no'}",
+        f"- 日期切分: {report.train_ratio:.0%} 训练 / {1 - report.train_ratio:.0%} 验证；跨界训练标签已剔除",
+        "- daily_cross_section_v2: 每日独立分组，收益按日期等权；相同因子值不强行拆组",
+        "- 无法完整分组的日期跳过；nan 表示不可计算；test 字段为验证集，并非最终独立测试",
+        "- Top-Bottom 未扣成本、未计可交易性；Top 换手为相邻有效日成员集合变化率，非成交换手",
+        f"- 验证 Top-Bottom: {report.test.spread_return:.4%}",
+        f"- 验证 Top 成员变化率: {report.test.turnover:.2%}",
+        f"- 训练/验证价差同向: {'yes' if report.stable_spread_sign else 'no'}",
         "",
-        "| 样本 | Rank IC | Top | Bottom | Top-Bottom | 单调性 | 换手率 | N |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| 样本 | Rank IC | Top | Bottom | Top-Bottom | 单调性 | 成员变化率 | N | IC天数 | 分组天数 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         _layer_summary_row("train", report.train),
-        _layer_summary_row("test", report.test),
+        _layer_summary_row("validation", report.test),
         "",
         "| 样本 | 分组 | N | 平均未来收益 |",
         "| --- | ---: | ---: | ---: |",
     ]
-    for window_name, window in (("train", report.train), ("test", report.test)):
+    for window_name, window in (("train", report.train), ("validation", report.test)):
         for bucket in window.buckets:
             lines.append(
                 "| "
@@ -516,15 +664,22 @@ def _load_factor_data(
 
 
 def _factor_sample(factor_data: pd.DataFrame, values: pd.Series) -> pd.DataFrame:
+    if "label_end_date" not in factor_data:
+        raise ValueError("缺少 label_end_date，不能安全隔离未来收益标签")
     sample = pd.DataFrame(
         {
             "date": pd.to_datetime(factor_data["date"]).dt.date,
             "symbol": factor_data["symbol"],
             "factor": values,
             "target_return": factor_data["target_return"],
+            "label_end_date": pd.to_datetime(factor_data["label_end_date"]).dt.date,
         }
     )
     sample = sample.replace([np.inf, -np.inf], np.nan).dropna()
+    if sample.duplicated(["date", "symbol"]).any():
+        raise ValueError("同日同标的存在重复样本，无法计算横截面指标")
+    if (sample["label_end_date"] <= sample["date"]).any():
+        raise ValueError("未来收益标签的结束日期必须晚于信号日期")
     return sample.sort_values(["date", "symbol"])
 
 
@@ -543,34 +698,74 @@ def _build_symbol_factor_data(df: pd.DataFrame, *, windows: list[int], horizon_d
         out[f"volume_ratio_{window}"] = volume / volume.rolling(window).mean() - 1
         out[f"range_mean_{window}"] = ((work["high"].astype(float) - work["low"].astype(float)) / close).rolling(window).mean()
     out["target_return"] = close.shift(-horizon_days) / close - 1
+    out["label_end_date"] = work["date"].shift(-horizon_days)
     return out
 
 
-def _split_by_date(sample: pd.DataFrame, *, train_ratio: float) -> tuple[pd.DataFrame, pd.DataFrame]:
-    unique_dates = sorted(sample["date"].dropna().unique())
+def _validation_start(factor_data: pd.DataFrame, *, train_ratio: float) -> date | None:
+    # Fix the boundary before factor-specific warm-up/NaN removal so candidates
+    # with different windows are evaluated on the same calendar split.
+    eligible = factor_data["target_return"].replace([np.inf, -np.inf], np.nan).notna()
+    unique_dates = sorted(pd.to_datetime(factor_data.loc[eligible, "date"]).dt.date.dropna().unique())
     if len(unique_dates) < 2:
-        return sample.iloc[0:0], sample.iloc[0:0]
+        return None
     split_idx = int(len(unique_dates) * train_ratio)
     split_idx = min(max(split_idx, 1), len(unique_dates) - 1)
-    train_dates = set(unique_dates[:split_idx])
-    return sample[sample["date"].isin(train_dates)], sample[~sample["date"].isin(train_dates)]
+    return unique_dates[split_idx]
+
+
+def _split_by_date(
+    sample: pd.DataFrame, *, train_ratio: float, split_date: date | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if "label_end_date" not in sample:
+        raise ValueError("缺少 label_end_date，不能安全隔离未来收益标签")
+    split_date = split_date or _validation_start(sample, train_ratio=train_ratio)
+    if split_date is None:
+        return sample.iloc[0:0], sample.iloc[0:0]
+    train_mask = (sample["date"] < split_date) & (sample["label_end_date"] < split_date)
+    return sample[train_mask], sample[sample["date"] >= split_date]
+
+
+def _daily_corr(factor: pd.Series, target: pd.Series, dates: pd.Series) -> pd.Series:
+    centered_factor = factor - factor.groupby(dates).transform("mean")
+    centered_target = target - target.groupby(dates).transform("mean")
+    numerator = (centered_factor * centered_target).groupby(dates).sum()
+    denominator = np.sqrt(
+        centered_factor.pow(2).groupby(dates).sum()
+        * centered_target.pow(2).groupby(dates).sum()
+    )
+    result = numerator / denominator.where(denominator > 0)
+    valid = (
+        (factor.groupby(dates).count() >= 3)
+        & (factor.groupby(dates).nunique() >= 2)
+        & (target.groupby(dates).nunique() >= 2)
+    )
+    return result.where(valid).clip(-1, 1)
+
+
+def _daily_ics(sample: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    factor = sample["factor"].astype(float)
+    target = sample["target_return"].astype(float)
+    dates = sample["date"]
+    return (
+        _daily_corr(factor, target, dates),
+        _daily_corr(factor.groupby(dates).rank(), target.groupby(dates).rank(), dates),
+    )
+
+
+def _daily_buckets(sample: pd.DataFrame, *, groups: int) -> pd.DataFrame:
+    grouped = sample.copy()
+    ranks = grouped.groupby("date")["factor"].rank(pct=True, method="average")
+    grouped["bucket"] = np.ceil(ranks * groups).clip(1, groups).astype(int)
+    # Equal values stay together. Skip days without every bucket rather than
+    # inventing an ordering among tied stocks or treating empty groups as zero.
+    complete = grouped.groupby("date")["bucket"].transform("nunique") == groups
+    return grouped[complete]
 
 
 def _layer_window(sample: pd.DataFrame, *, groups: int) -> FactorLayerWindow:
-    n = len(sample)
-    if n < groups:
-        return FactorLayerWindow(
-            n_obs=n,
-            rank_ic=0.0,
-            top_return=0.0,
-            bottom_return=0.0,
-            spread_return=0.0,
-            monotonicity=0.0,
-            turnover=0.0,
-            buckets=[],
-        )
-    grouped = sample.copy()
-    grouped["bucket"] = _assign_factor_buckets(grouped["factor"], groups=groups)
+    _, rank_ics = _daily_ics(sample)
+    grouped = _daily_buckets(sample, groups=groups)
     bucket_rows: list[FactorLayerBucket] = []
     for bucket in range(1, groups + 1):
         part = grouped[grouped["bucket"] == bucket]
@@ -578,7 +773,7 @@ def _layer_window(sample: pd.DataFrame, *, groups: int) -> FactorLayerWindow:
             FactorLayerBucket(
                 bucket=bucket,
                 n_obs=len(part),
-                avg_forward_return=_safe_mean(part["target_return"]),
+                avg_forward_return=_safe_mean(part.groupby("date")["target_return"].mean()),
             )
         )
     top = bucket_rows[-1].avg_forward_return
@@ -586,30 +781,23 @@ def _layer_window(sample: pd.DataFrame, *, groups: int) -> FactorLayerWindow:
     bucket_numbers = pd.Series([row.bucket for row in bucket_rows], dtype=float)
     bucket_returns = pd.Series([row.avg_forward_return for row in bucket_rows], dtype=float)
     return FactorLayerWindow(
-        n_obs=n,
-        rank_ic=_safe_corr(
-            grouped["factor"].astype(float).rank(method="average"),
-            grouped["target_return"].astype(float).rank(method="average"),
-        ),
+        n_obs=len(sample),
+        rank_ic=_safe_mean(rank_ics),
         top_return=top,
         bottom_return=bottom,
         spread_return=top - bottom,
         monotonicity=_safe_corr(bucket_numbers, bucket_returns),
         turnover=_estimate_top_bucket_turnover(grouped, top_bucket=groups),
         buckets=bucket_rows,
+        n_ic_dates=int(rank_ics.notna().sum()),
+        n_layer_dates=grouped["date"].nunique(),
     )
-
-
-def _assign_factor_buckets(series: pd.Series, *, groups: int) -> pd.Series:
-    pct_rank = series.astype(float).rank(pct=True, method="first")
-    buckets = np.ceil(pct_rank * groups).astype(int)
-    return buckets.clip(lower=1, upper=groups)
 
 
 def _estimate_top_bucket_turnover(sample: pd.DataFrame, *, top_bucket: int) -> float:
     dates = sorted(sample["date"].dropna().unique())
     if len(dates) < 2:
-        return 0.0
+        return float("nan")
     top_by_date = {
         day: set(sample[(sample["date"] == day) & (sample["bucket"] == top_bucket)]["symbol"].astype(str))
         for day in dates
@@ -625,43 +813,40 @@ def _estimate_top_bucket_turnover(sample: pd.DataFrame, *, top_bucket: int) -> f
     return _safe_mean(pd.Series(turnovers, dtype=float))
 
 
-def _score_window(sample: pd.DataFrame, *, quantile: float = 0.2) -> FactorWindowScore:
-    n = len(sample)
-    if n < 3:
-        return FactorWindowScore(n_obs=n, ic=0.0, rank_ic=0.0, top_return=0.0, bottom_return=0.0, spread_return=0.0)
-    factor = sample["factor"].astype(float)
-    target = sample["target_return"].astype(float)
-    ic = _safe_corr(factor, target)
-    rank_ic = _safe_corr(factor.rank(method="average"), target.rank(method="average"))
-    ranks = factor.rank(pct=True, method="average")
-    top = _safe_mean(target[ranks >= 1 - quantile])
-    bottom = _safe_mean(target[ranks <= quantile])
+def _score_window(sample: pd.DataFrame) -> FactorWindowScore:
+    ics, rank_ics = _daily_ics(sample)
+    grouped = _daily_buckets(sample, groups=5)
+    daily_returns = grouped.groupby(["date", "bucket"])["target_return"].mean()
+    top = _safe_mean(daily_returns[daily_returns.index.get_level_values("bucket") == 5])
+    bottom = _safe_mean(daily_returns[daily_returns.index.get_level_values("bucket") == 1])
     return FactorWindowScore(
-        n_obs=n,
-        ic=ic,
-        rank_ic=rank_ic,
+        n_obs=len(sample),
+        ic=_safe_mean(ics),
+        rank_ic=_safe_mean(rank_ics),
         top_return=top,
         bottom_return=bottom,
         spread_return=top - bottom,
+        n_ic_dates=int(rank_ics.notna().sum()),
+        n_spread_dates=grouped["date"].nunique(),
     )
 
 
 def _safe_corr(left: pd.Series, right: pd.Series) -> float:
-    if len(left) < 3 or len(right) < 3:
-        return 0.0
+    if len(left) < 2 or len(right) < 2:
+        return float("nan")
     if left.nunique(dropna=True) < 2 or right.nunique(dropna=True) < 2:
-        return 0.0
+        return float("nan")
     value = left.corr(right)
     if value is None or not math.isfinite(value):
-        return 0.0
+        return float("nan")
     return float(value)
 
 
 def _safe_mean(series: pd.Series) -> float:
-    if series.empty:
-        return 0.0
+    if series.dropna().empty:
+        return float("nan")
     value = float(series.mean())
-    return value if math.isfinite(value) else 0.0
+    return value if math.isfinite(value) else float("nan")
 
 
 def _min_date(sample: pd.DataFrame) -> date | None:
@@ -686,7 +871,9 @@ def _layer_summary_row(name: str, window: FactorLayerWindow) -> str:
         f"{window.spread_return:.4%} | "
         f"{window.monotonicity:.4f} | "
         f"{window.turnover:.2%} | "
-        f"{window.n_obs} |"
+        f"{window.n_obs} | "
+        f"{window.n_ic_dates} | "
+        f"{window.n_layer_dates} |"
     )
 
 

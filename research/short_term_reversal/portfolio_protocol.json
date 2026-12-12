@@ -1,0 +1,29 @@
+{
+  "schema": "reversal_portfolio_diagnostic_v1",
+  "recorded_on": "2026-11-05",
+  "timing": "Recorded after IC diagnostics, before portfolio returns; exploratory, not original preregistration.",
+  "factor": "ret_5",
+  "direction": "low",
+  "select_quantile": 0.2,
+  "rebalance_sessions": 5,
+  "rebalance_offset": 0,
+  "cost_bps_per_gross_notional": [0, 10, 30],
+  "initial_notional": 100000,
+  "benchmark": "same_universe_equal_weight_same_rebalance_schedule_same_cost",
+  "periods": ["train", "validation"],
+  "assumptions": [
+    "Prior-close ret_5 ranking, hypothetical next-session adjusted-open entry; no same-close fill.",
+    "Select ceil(universe_size * 0.2), tie broken by symbol. Not identical to tied daily quantile buckets.",
+    "Hold adjusted-price units between rebalances; weights drift. No free daily equal-weight reset.",
+    "Both portfolios start afresh in each split; validation may warm up from training history.",
+    "All prices must exist on the shared calendar with positive volume. Abort on any gap; never drop stocks using future availability.",
+    "0bp is frictionless reference, 10bp and 30bp are hypothetical all-in sensitivity assumptions per gross buy/sell notional, not broker fee schedules.",
+    "Cost is deducted proportionally before the holding return, not an exact share/cash commission ledger.",
+    "Positions are marked at final available open, not liquidated; terminal sale cost is excluded for both portfolios.",
+    "The equal-weight reference is not a market index; cash reference earns zero. Sharpe/Sortino use the engine's assumed 2% annual risk-free rate and 252 sessions.",
+    "No intraday round trips; holdings change only every five sessions. No complete T+1 lot ledger, board lots, minimum commissions, historical tax schedule, ST/IPO/price-limit queue or market impact simulation.",
+    "qfq prices are not raw executable or point-in-time total-return prices. Adjustment remains unverified for the universe.",
+    "Tradeability is deliberately not inferred from adjusted-price gaps. This is not a tradability-approved strategy backtest.",
+    "No reserved-test evaluation, parameter optimization, direction change, phase selection or paid LLM calls."
+  ]
+}

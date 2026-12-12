@@ -14,10 +14,9 @@
 """
 from __future__ import annotations
 
-from decimal import Decimal
-
 from qtrade.core.logging import get_logger
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 
 log = get_logger(__name__)
 
@@ -36,7 +35,7 @@ class BollingerStrategy(Strategy):
         if len(df) < self.window + 1:
             return []
 
-        close = df["close"]
+        close = df["close"].tail(self.window)
         ma = close.rolling(self.window).mean()
         std = close.rolling(self.window).std()
         upper = ma.iloc[-1] + self.num_std * std.iloc[-1]
@@ -45,13 +44,20 @@ class BollingerStrategy(Strategy):
         pos = ctx.account.positions.get(ctx.symbol)
 
         if price <= lower and pos.quantity == 0:
-            target_value = ctx.account.total_assets * Decimal(str(self.position_pct))
-            shares = int(target_value / Decimal(str(price)) // 100) * 100
+            shares = buffered_target_shares(
+                total_assets=ctx.account.total_assets,
+                signal_price=price,
+                target_pct=self.position_pct,
+                symbol=ctx.symbol,
+            )
             if shares >= 100:
                 return [Signal(
                     symbol=ctx.symbol, action="BUY", quantity=shares,
                     confidence=0.55,
-                    reason=f"布林：价 {price:.2f} ≤ 下轨 {lower:.2f}（MA20={ma.iloc[-1]:.2f}, σ={std.iloc[-1]:.3f}）",
+                    reason=(
+                        f"布林：价 {price:.2f} ≤ 下轨 {lower:.2f}"
+                        f"（MA{self.window}={ma.iloc[-1]:.2f}, σ={std.iloc[-1]:.3f}）"
+                    ),
                 )]
         elif price >= upper and pos.available > 0:
             return [Signal(

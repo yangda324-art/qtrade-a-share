@@ -1,0 +1,73 @@
+{
+  "schema": "research_exchange_calendar_v1",
+  "exchanges": ["SH", "SZ"],
+  "timezone": "Asia/Shanghai",
+  "weekend_closed": true,
+  "years": {
+    "2020": {
+      "session_count": 243,
+      "closures": [
+        ["2020-01-01", "2020-01-01"], ["2020-01-24", "2020-02-02"],
+        ["2020-04-04", "2020-04-06"], ["2020-05-01", "2020-05-05"],
+        ["2020-06-25", "2020-06-27"], ["2020-10-01", "2020-10-08"]
+      ],
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/general/c/c_20191220_4969627.shtml",
+        "https://www.sse.com.cn/disclosure/announcement/general/c/c_20200127_4991582.shtml",
+        "https://www.szse.cn/disclosure/notice/general/t20191220_572766.html",
+        "https://www.szse.cn/disclosure/notice/general/t20200127_573917.html"
+      ]
+    },
+    "2021": {
+      "session_count": 243,
+      "closures": [
+        ["2021-01-01", "2021-01-03"], ["2021-02-11", "2021-02-17"],
+        ["2021-04-03", "2021-04-05"], ["2021-05-01", "2021-05-05"],
+        ["2021-06-12", "2021-06-14"], ["2021-09-19", "2021-09-21"],
+        ["2021-10-01", "2021-10-07"]
+      ],
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/general/c/c_20201224_5286949.shtml",
+        "https://www.szse.cn/disclosure/notice/general/t20201224_583950.html"
+      ]
+    },
+    "2022": {
+      "session_count": 242,
+      "closures": [
+        ["2022-01-01", "2022-01-03"], ["2022-01-31", "2022-02-06"],
+        ["2022-04-03", "2022-04-05"], ["2022-04-30", "2022-05-04"],
+        ["2022-06-03", "2022-06-05"], ["2022-09-10", "2022-09-12"],
+        ["2022-10-01", "2022-10-07"]
+      ],
+      "sources": [
+        "https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20211220_5663057.shtml",
+        "https://www.szse.cn/disclosure/notice/t20211220_590321.html"
+      ]
+    },
+    "2023": {
+      "session_count": 242,
+      "closures": [
+        ["2023-01-01", "2023-01-02"], ["2023-01-21", "2023-01-27"],
+        ["2023-04-05", "2023-04-05"], ["2023-04-29", "2023-05-03"],
+        ["2023-06-22", "2023-06-24"], ["2023-09-29", "2023-10-06"]
+      ],
+      "sources": [
+        "https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20221227_5714459.shtml",
+        "https://www.szse.cn/disclosure/notice/general/t20221227_598022.html"
+      ]
+    },
+    "2024": {
+      "session_count": 242,
+      "closures": [
+        ["2024-01-01", "2024-01-01"], ["2024-02-09", "2024-02-17"],
+        ["2024-04-04", "2024-04-06"], ["2024-05-01", "2024-05-05"],
+        ["2024-06-10", "2024-06-10"], ["2024-09-15", "2024-09-17"],
+        ["2024-10-01", "2024-10-07"]
+      ],
+      "sources": [
+        "https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20231226_5733941.shtml",
+        "https://www.szse.cn/disclosure/notice/t20231226_605108.html"
+      ]
+    }
+  }
+}

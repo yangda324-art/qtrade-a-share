@@ -8,18 +8,72 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import product
+from math import isfinite
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from qtrade.backtest.data_cache import ensure_in_memory_bar_loader
-from qtrade.backtest.engine import BacktestEngine, BacktestResult
+from qtrade.backtest.engine import (
+    BACKTEST_EXECUTION_MODEL,
+    BACKTEST_METRICS_MODEL,
+    BacktestEngine,
+    BacktestResult,
+)
 from qtrade.backtest.metrics import Metrics
 from qtrade.core.time import utcnow
 from qtrade.data.loader import DataLoader, get_loader
-from qtrade.strategies.base import Strategy
+from qtrade.strategies.base import Signal, Strategy, StrategyContext
+from qtrade.strategies.sizing import buffered_target_shares
 from qtrade.strategies.technical import STRATEGY_REGISTRY
 
 ProgressCallback = Callable[[int, int, dict[str, Any]], None]
+BUY_HOLD_BENCHMARK_NAME = "buy_hold"
+
+
+class _BuyAndHoldBenchmarkStrategy(Strategy):
+    """One-shot benchmark that follows the normal next-open execution path."""
+
+    id = "buy_hold_benchmark_v1"
+
+    def __init__(self, *, symbol: str, target_pct: float = 0.30) -> None:
+        super().__init__(params={"target_pct": target_pct}, universe=[symbol])
+        self.target_pct = target_pct
+        self._submitted = False
+
+    def on_start(self) -> None:
+        self._submitted = False
+
+    def on_bar(self, ctx: StrategyContext) -> list[Signal]:
+        if self._submitted:
+            return []
+        self._submitted = True
+
+        try:
+            signal_price = float(ctx.history.iloc[-1]["close"])
+        except (KeyError, TypeError, ValueError):
+            return []
+        if not isfinite(signal_price) or signal_price <= 0:
+            return []
+
+        quantity = buffered_target_shares(
+            total_assets=ctx.account.total_assets,
+            signal_price=signal_price,
+            target_pct=self.target_pct,
+            symbol=ctx.symbol,
+        )
+        if quantity <= 0:
+            return []
+        return [
+            Signal(
+                symbol=ctx.symbol,
+                action="BUY",
+                quantity=quantity,
+                confidence=1.0,
+                reason="buy-and-hold benchmark entry",
+                metadata={"benchmark": BUY_HOLD_BENCHMARK_NAME},
+            )
+        ]
 
 
 @dataclass(frozen=True)
@@ -30,13 +84,22 @@ class BacktestSummary:
     start: date
     end: date
     metrics: Metrics
+    execution_model: str = BACKTEST_EXECUTION_MODEL
+    metrics_model: str = BACKTEST_METRICS_MODEL
     trades: list[dict] = field(default_factory=list)
     params: dict[str, Any] = field(default_factory=dict)
     trade_count: int | None = None
+    pending_signal_count: int = 0
 
     @property
     def n_trades(self) -> int:
-        return self.trade_count if self.trade_count is not None else len(self.trades)
+        return self.metrics.n_trades
+
+    @property
+    def n_fills(self) -> int:
+        if self.trade_count is not None:
+            return self.trade_count
+        return self.metrics.n_fills if self.metrics.n_fills else len(self.trades)
 
     def to_row(self) -> dict[str, Any]:
         m = self.metrics
@@ -44,6 +107,8 @@ class BacktestSummary:
             "strategy": self.strategy_name,
             "strategy_id": self.strategy_id,
             "params": _format_params(self.params),
+            "execution_model": self.execution_model,
+            "metrics_model": self.metrics_model,
             "symbols": ",".join(self.symbols),
             "start": self.start.isoformat(),
             "end": self.end.isoformat(),
@@ -55,7 +120,12 @@ class BacktestSummary:
             "calmar": m.calmar,
             "max_drawdown": m.max_drawdown,
             "max_drawdown_duration_days": m.max_drawdown_duration_days,
+            "n_fills": self.n_fills,
             "n_trades": m.n_trades,
+            "pending_signal_count": self.pending_signal_count,
+            "turnover": m.turnover,
+            "average_exposure": m.average_exposure,
+            "max_exposure": m.max_exposure,
             "win_rate": m.win_rate,
             "profit_loss_ratio": m.profit_loss_ratio,
             "initial_equity": m.initial_equity,
@@ -78,6 +148,8 @@ class BacktestFailure:
             "strategy": self.strategy_name,
             "strategy_id": "",
             "params": _format_params(self.params),
+            "execution_model": "",
+            "metrics_model": "",
             "symbols": ",".join(self.symbols),
             "start": self.start.isoformat(),
             "end": self.end.isoformat(),
@@ -89,7 +161,12 @@ class BacktestFailure:
             "calmar": "",
             "max_drawdown": "",
             "max_drawdown_duration_days": "",
+            "n_fills": "",
             "n_trades": "",
+            "pending_signal_count": "",
+            "turnover": "",
+            "average_exposure": "",
+            "max_exposure": "",
             "win_rate": "",
             "profit_loss_ratio": "",
             "initial_equity": "",
@@ -135,6 +212,50 @@ class BacktestComparison:
 
 
 @dataclass(frozen=True)
+class StrategyStabilitySummary:
+    """Cross-symbol summary where every symbol used an independent account."""
+
+    strategy_name: str
+    attempted_count: int
+    success_count: int
+    positive_count: int
+    filled_count: int
+    benchmark_count: int
+    beats_benchmark_count: int
+    median_total_return: float
+    median_excess_return: float
+    median_sharpe: float
+    median_max_drawdown: float
+    worst_total_return: float
+    median_turnover: float
+    median_average_exposure: float
+
+    @property
+    def success_rate(self) -> float:
+        return self.success_count / self.attempted_count if self.attempted_count else 0.0
+
+    @property
+    def positive_rate(self) -> float:
+        return self.positive_count / self.attempted_count if self.attempted_count else 0.0
+
+    @property
+    def fill_coverage(self) -> float:
+        return self.filled_count / self.attempted_count if self.attempted_count else 0.0
+
+    @property
+    def benchmark_coverage(self) -> float:
+        return self.benchmark_count / self.attempted_count if self.attempted_count else 0.0
+
+    @property
+    def beats_benchmark_rate(self) -> float:
+        return (
+            self.beats_benchmark_count / self.benchmark_count
+            if self.benchmark_count
+            else 0.0
+        )
+
+
+@dataclass(frozen=True)
 class ParameterSensitivity:
     param_name: str
     top_count: int
@@ -174,6 +295,7 @@ class WalkForwardFold:
             "train_total_return": train.total_return,
             "train_sharpe": train.sharpe,
             "train_max_drawdown": train.max_drawdown,
+            "train_n_fills": self.train.n_fills,
             "train_n_trades": train.n_trades,
             "test_total_return": test.total_return,
             "test_annual_return": test.annual_return,
@@ -182,7 +304,10 @@ class WalkForwardFold:
             "test_sortino": test.sortino,
             "test_calmar": test.calmar,
             "test_max_drawdown": test.max_drawdown,
+            "test_n_fills": self.test.n_fills,
             "test_n_trades": test.n_trades,
+            "test_turnover": test.turnover,
+            "test_average_exposure": test.average_exposure,
             "test_win_rate": test.win_rate,
             "test_final_equity": test.final_equity,
         }
@@ -328,6 +453,170 @@ def run_backtest_comparison(
     return BacktestComparison(rows=rows, failures=failures)
 
 
+def run_backtest_symbol_stability(
+    *,
+    strategies: list[str],
+    symbols: list[str],
+    start: date,
+    end: date,
+    evaluation_start: date | None = None,
+    initial_cash: float = 100_000.0,
+    loader: DataLoader | None = None,
+    slippage_bps: float = 1.0,
+    progress_callback: ProgressCallback | None = None,
+    continue_on_error: bool = True,
+    include_buy_hold_benchmark: bool = False,
+    strategy_params: dict[str, dict[str, Any]] | None = None,
+) -> BacktestComparison:
+    """Run fixed strategies independently for each symbol.
+
+    ``start`` may include indicator warm-up history. Trading and performance
+    begin at ``evaluation_start``. Each strategy/symbol pair receives a fresh
+    account so symbol ordering and shared cash cannot affect the result.
+    """
+    if not strategies:
+        raise ValueError("至少需要一个策略")
+    if not symbols:
+        raise ValueError("至少需要一个标的")
+    report_start = evaluation_start or start
+    if not start <= report_start <= end:
+        raise ValueError("evaluation_start 必须在 start（含）与 end（含）之间")
+
+    loader = ensure_in_memory_bar_loader(loader or get_loader())
+    rows: list[BacktestSummary] = []
+    failures: list[BacktestFailure] = []
+    task_strategies = list(strategies)
+    strategy_params = strategy_params or {}
+    if (
+        include_buy_hold_benchmark
+        and BUY_HOLD_BENCHMARK_NAME not in task_strategies
+    ):
+        task_strategies.append(BUY_HOLD_BENCHMARK_NAME)
+    tasks = [(name, symbol) for name in task_strategies for symbol in symbols]
+    total = len(tasks)
+
+    for done, (name, symbol) in enumerate(tasks, start=1):
+        task_symbols = [symbol]
+        params = dict(strategy_params.get(name, {}))
+        payload: dict[str, Any] = {"strategy": name, "symbol": symbol}
+        try:
+            strategy = (
+                _BuyAndHoldBenchmarkStrategy(symbol=symbol)
+                if name == BUY_HOLD_BENCHMARK_NAME
+                else build_backtest_strategy(
+                    name,
+                    symbols=task_symbols,
+                    params=params,
+                )
+            )
+            result = BacktestEngine(
+                strategy=strategy,
+                start=start,
+                end=end,
+                evaluation_start=evaluation_start,
+                initial_cash=initial_cash,
+                loader=loader,
+                slippage_bps=slippage_bps,
+                record_trades=False,
+            ).run()
+        except Exception as exc:
+            if not continue_on_error:
+                raise
+            failure = _failure_from_exception(
+                strategy_name=name,
+                symbols=task_symbols,
+                start=report_start,
+                end=end,
+                params=params,
+                exc=exc,
+            )
+            failures.append(failure)
+            _notify_progress(progress_callback, done, total, {**payload, "failure": failure})
+            continue
+
+        summary = _summary_from_result(
+            name,
+            task_symbols,
+            report_start,
+            end,
+            strategy,
+            result,
+            params=params,
+            keep_trades=False,
+        )
+        rows.append(summary)
+        _notify_progress(progress_callback, done, total, {**payload, "summary": summary})
+
+    return BacktestComparison(rows=rows, failures=failures)
+
+
+def summarize_backtest_stability(
+    comparison: BacktestComparison,
+    *,
+    benchmark_strategy_name: str | None = None,
+) -> list[StrategyStabilitySummary]:
+    """Aggregate independent symbol runs without pooling their equity curves."""
+    strategy_names = list(
+        dict.fromkeys(
+            [row.strategy_name for row in comparison.rows]
+            + [failure.strategy_name for failure in comparison.failures]
+        )
+    )
+    benchmark_by_symbol: dict[str, BacktestSummary] = {}
+    if benchmark_strategy_name:
+        benchmark_by_symbol = {
+            row.symbols[0]: row
+            for row in comparison.rows
+            if row.strategy_name == benchmark_strategy_name and len(row.symbols) == 1
+        }
+
+    summaries: list[StrategyStabilitySummary] = []
+    for strategy_name in strategy_names:
+        rows = [row for row in comparison.rows if row.strategy_name == strategy_name]
+        failure_count = sum(
+            1 for failure in comparison.failures if failure.strategy_name == strategy_name
+        )
+        attempted_count = len(rows) + failure_count
+        excess_returns: list[float] = []
+        if benchmark_strategy_name and strategy_name != benchmark_strategy_name:
+            for row in rows:
+                if len(row.symbols) != 1:
+                    continue
+                benchmark_row = benchmark_by_symbol.get(row.symbols[0])
+                if benchmark_row is None:
+                    continue
+                excess_returns.append(
+                    row.metrics.total_return - benchmark_row.metrics.total_return
+                )
+        summaries.append(
+            StrategyStabilitySummary(
+                strategy_name=strategy_name,
+                attempted_count=attempted_count,
+                success_count=len(rows),
+                positive_count=sum(row.metrics.total_return > 0 for row in rows),
+                filled_count=sum(row.n_fills > 0 for row in rows),
+                benchmark_count=len(excess_returns),
+                beats_benchmark_count=sum(value > 0 for value in excess_returns),
+                median_total_return=_median_or_zero(
+                    [row.metrics.total_return for row in rows]
+                ),
+                median_excess_return=_median_or_zero(excess_returns),
+                median_sharpe=_median_or_zero([row.metrics.sharpe for row in rows]),
+                median_max_drawdown=_median_or_zero(
+                    [row.metrics.max_drawdown for row in rows]
+                ),
+                worst_total_return=min(
+                    (row.metrics.total_return for row in rows), default=0.0
+                ),
+                median_turnover=_median_or_zero([row.metrics.turnover for row in rows]),
+                median_average_exposure=_median_or_zero(
+                    [row.metrics.average_exposure for row in rows]
+                ),
+            )
+        )
+    return summaries
+
+
 def run_backtest_param_grid(
     *,
     strategy_name: str,
@@ -342,12 +631,14 @@ def run_backtest_param_grid(
     progress_callback: ProgressCallback | None = None,
     continue_on_error: bool = False,
     skip_task_keys: set[str] | None = None,
+    evaluation_start: date | None = None,
 ) -> BacktestComparison:
     if strategy_name == "llm":
         raise ValueError("LLM 不支持参数网格回测，避免产生 API 成本")
     if not param_grid:
         raise ValueError("参数网格不能为空")
     loader = ensure_in_memory_bar_loader(loader or get_loader())
+    report_start = evaluation_start or start
     param_sets = expand_param_grid(param_grid)
     total = len(param_sets)
     rows: list[BacktestSummary] = []
@@ -373,6 +664,7 @@ def run_backtest_param_grid(
                 loader=loader,
                 slippage_bps=slippage_bps,
                 record_trades=keep_trades,
+                evaluation_start=evaluation_start,
             ).run()
         except Exception as exc:
             if not continue_on_error:
@@ -380,7 +672,7 @@ def run_backtest_param_grid(
             failure = _failure_from_exception(
                 strategy_name=strategy_name,
                 symbols=symbols,
-                start=start,
+                start=report_start,
                 end=end,
                 params=params,
                 exc=exc,
@@ -396,7 +688,7 @@ def run_backtest_param_grid(
         summary = _summary_from_result(
             strategy_name,
             symbols,
-            start,
+            report_start,
             end,
             strategy,
             result,
@@ -545,7 +837,13 @@ def run_walk_forward_param_grid(
     if sort_by not in _SORT_KEYS:
         raise ValueError(f"未知排序指标：{sort_by}（可用：{list(_SORT_KEYS)}）")
     loader = ensure_in_memory_bar_loader(loader or get_loader())
-    windows = _walk_forward_windows(start=start, end=end, train_days=train_days, test_days=test_days, step_days=step_days)
+    windows = build_walk_forward_windows(
+        start=start,
+        end=end,
+        train_days=train_days,
+        test_days=test_days,
+        step_days=step_days,
+    )
     param_count = len(expand_param_grid(param_grid))
     total_runs = len(windows) * (param_count + 1)
     completed_runs = 0
@@ -585,7 +883,7 @@ def run_walk_forward_param_grid(
         test_comparison = run_backtest_param_grid(
             strategy_name=strategy_name,
             symbols=symbols,
-            start=test_start,
+            start=train_start,
             end=test_end,
             param_grid={key: [value] for key, value in best_train.params.items()},
             initial_cash=initial_cash,
@@ -594,6 +892,7 @@ def run_walk_forward_param_grid(
             keep_trades=keep_trades,
             progress_callback=forward_progress("test", fold_no),
             continue_on_error=continue_on_error,
+            evaluation_start=test_start,
         )
         if not test_comparison.rows:
             continue
@@ -642,7 +941,7 @@ def walk_forward_report_to_markdown(report: WalkForwardReport) -> str:
         f"- 验证/训练 Sharpe 保留率: {report.test_sharpe_retention:.2%}",
         f"- 验证正收益折数: {report.profitable_test_fold_count}/{len(report.folds)} ({report.positive_test_return_rate:.2%})",
         "",
-        "| 折 | 训练区间 | 验证区间 | 参数 | 训练 Sharpe | 验证收益 | 验证 Sharpe | Sharpe 衰减 | 验证最大回撤 | 验证交易 |",
+        "| 折 | 训练区间 | 验证区间 | 参数 | 训练 Sharpe | 验证收益 | 验证 Sharpe | Sharpe 衰减 | 验证最大回撤 | 验证成交/完整 |",
         "| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for fold in report.folds:
@@ -657,7 +956,7 @@ def walk_forward_report_to_markdown(report: WalkForwardReport) -> str:
             f"{fold.test.metrics.sharpe:.2f} | "
             f"{fold.train.metrics.sharpe - fold.test.metrics.sharpe:.2f} | "
             f"{fold.test.metrics.max_drawdown:.2%} | "
-            f"{fold.test.metrics.n_trades} |"
+            f"{fold.test.n_fills}/{fold.test.metrics.n_trades} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -701,9 +1000,12 @@ def _summary_from_result(
         start=start,
         end=end,
         metrics=result.metrics,
+        execution_model=result.execution_model,
+        metrics_model=result.metrics_model,
         trades=list(result.trades) if keep_trades else [],
         params=dict(params or {}),
         trade_count=trade_count,
+        pending_signal_count=result.pending_signal_count,
     )
 
 
@@ -738,6 +1040,10 @@ def _notify_progress(
     progress_callback(done, total, payload)
 
 
+def _median_or_zero(values: list[float]) -> float:
+    return float(median(values)) if values else 0.0
+
+
 def comparison_to_markdown(
     comparison: BacktestComparison,
     *,
@@ -756,6 +1062,14 @@ def comparison_to_markdown(
         f"- 失败组合: {len(comparison.failures)}",
         f"- 失败率: {comparison.failure_rate:.2%}",
     ]
+    execution_models = sorted({row.execution_model for row in comparison.rows if row.execution_model})
+    if execution_models:
+        lines.append(f"- 成交模型: {', '.join(execution_models)}")
+    metrics_models = sorted({row.metrics_model for row in comparison.rows if row.metrics_model})
+    if metrics_models:
+        lines.append(f"- 指标模型: {', '.join(metrics_models)}")
+    lines.append("- 完整交易口径: 从空仓建仓到再次清仓，分批卖出合并为一笔。")
+    lines.append("- 换手口径: 期间买卖总成交额 / 期间平均权益（未年化）。")
     if best_sharpe:
         lines.append(f"- Sharpe 最优: {best_sharpe.strategy_name} ({best_sharpe.metrics.sharpe:.2f})")
     if best_return:
@@ -764,15 +1078,15 @@ def comparison_to_markdown(
     if has_params:
         lines.extend(
             [
-                "| 策略 | 参数 | 总收益 | 年化 | 波动 | Sharpe | Sortino | Calmar | 最大回撤 | 交易 | 胜率 | 终值 |",
-                "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                "| 策略 | 参数 | 总收益 | 年化 | 波动 | Sharpe | Sortino | Calmar | 最大回撤 | 成交/完整 | 换手 | 平均仓位 | 胜率 | 终值 |",
+                "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
     else:
         lines.extend(
             [
-                "| 策略 | 总收益 | 年化 | 波动 | Sharpe | Sortino | Calmar | 最大回撤 | 交易 | 胜率 | 终值 |",
-                "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+                "| 策略 | 总收益 | 年化 | 波动 | Sharpe | Sortino | Calmar | 最大回撤 | 成交/完整 | 换手 | 平均仓位 | 胜率 | 终值 |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
     for row in comparison.rows:
@@ -789,7 +1103,9 @@ def comparison_to_markdown(
                 f"{m.sortino:.2f}",
                 f"{m.calmar:.2f}",
                 f"{m.max_drawdown:.2%}",
-                f"{m.n_trades}",
+                f"{row.n_fills}/{m.n_trades}",
+                f"{m.turnover:.2%}",
+                f"{m.average_exposure:.2%}",
                 f"{m.win_rate:.2%}",
                 f"{m.final_equity:,.2f}",
             ]
@@ -912,7 +1228,7 @@ def _boundary_side(dominant_value: str, values: list[Any]) -> str:
     return ""
 
 
-def _walk_forward_windows(
+def build_walk_forward_windows(
     *,
     start: date,
     end: date,

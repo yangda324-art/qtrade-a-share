@@ -3,16 +3,21 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
 import pandas as pd
 
-from qtrade.core.calendar import is_trading_day
 from qtrade.core.config import get_settings
-from qtrade.core.time import MARKET_TZ, market_today, utcnow
-from qtrade.data.loader import BAR_SOURCE_ATTR, BAR_STATUS_ATTR, DataLoader, get_loader
+from qtrade.core.time import market_today, utcnow
+from qtrade.data.loader import (
+    BAR_SOURCE_ATTR,
+    BAR_STATUS_ATTR,
+    DataLoader,
+    get_loader,
+    intraday_bars_missing_today,
+)
 from qtrade.data.schema import PERIOD_LABELS, AdjustMode, Period, normalize_symbol
 
 DataHealthStatus = Literal["PASS", "WARN", "FAIL"]
@@ -260,7 +265,11 @@ def _quote_items(
         if quote is None:
             items.append(DataHealthItem(name, "FAIL", "无行情返回"))
             continue
-        reject_reason = quote.realtime_reject_reason(max_age_seconds=max_quote_age_seconds, now=now)
+        reject_reason = quote.realtime_reject_reason(
+            max_age_seconds=max_quote_age_seconds,
+            now=now,
+            require_trading_session=True,
+        )
         age = quote.age_seconds(now)
         detail = f"price={quote.price:.3f} | source={quote.source} | age={age:.1f}s"
         data = {
@@ -371,17 +380,9 @@ def _intraday_minute_note(
     last: datetime,
     now: datetime | None = None,
 ) -> str:
-    if not period.endswith("min"):
-        return ""
-    local_now = now or datetime.now(MARKET_TZ).replace(tzinfo=None)
-    today = local_now.date()
-    if end < today or last.date() >= today:
-        return ""
-    if not is_trading_day(today):
-        return ""
-    if local_now.time() < time(9, 35):
-        return ""
-    return "交易日分钟K线未包含今日数据"
+    if intraday_bars_missing_today(period, end=end, last=last, now=now):
+        return "交易日分钟K线未包含今日数据"
+    return ""
 
 
 def _bar_source_status(data_status: str) -> DataHealthStatus:

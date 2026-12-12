@@ -1,0 +1,74 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v6/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "同基准只保留一只合格产品。替代品只用于替换本轮已经明确未通过质量校验的产品，不同代码不当作新增独立市场。",
+    "补位前核对交易所规则、上市日期和已知停牌公告。归档仍使用相同 BaoStock 分钟线和校验门槛。"
+  ],
+  "rule_sources": {
+    "SSE_bond_gold_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159237.SZ", "name": "工银港股通汽车产业 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数", "listed_on": "2025-07-07",
+      "replaces_nonadmitted": "520600.SH", "reason": "为原未通过校验的港股汽车基准试采替代，仅在自身通过时保留。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250702_614709.html"]
+    },
+    {
+      "symbol": "518600.SH", "name": "广发上海金 ETF", "group": "commodity",
+      "benchmark": "上海金集中定价合约午盘基准价格", "listed_on": "2020-08-05",
+      "replaces_nonadmitted": "518680.SH", "reason": "替换未通过的上海金样本，与原有黄金现货 ETF 的基准口径不同。",
+      "t0_evidence": "SSE gold ETF rule and issuer disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-25/518600_20260325_7SBQ.pdf", "https://www.gffunds.com.cn/funds/?fundcode=518600"]
+    },
+    {
+      "symbol": "513150.SH", "name": "华泰柏瑞中证港股通科技 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通科技指数", "listed_on": "2022-02-11",
+      "replaces_nonadmitted": "159269.SZ", "reason": "为未通过的中证港股通科技补同指数替代，不与其他同基准基金合计。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20220210_5692088.shtml"]
+    },
+    {
+      "symbol": "513280.SH", "name": "汇添富恒生生物科技 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生生物科技指数", "listed_on": "2022-07-18",
+      "replaces_nonadmitted": "159102.SZ", "reason": "同恒生生物科技指数的替代。指数此前名称变更发生于 2024 年，早于本区间。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-28/513280_20260128_U7AL.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/513280_20260331_8RI6.pdf"]
+    },
+    {
+      "symbol": "513700.SH", "name": "鹏华港股通医药卫生综合 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通医药卫生综合指数", "listed_on": "2021-08-06",
+      "replaces_nonadmitted": "513200.SH", "reason": "替换未通过的中证港股通医药卫生综合产品，作为创新药窄行业的同市场对照。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-04-08/513700_20260408_0IQ2.pdf"]
+    },
+    {
+      "symbol": "520970.SH", "name": "嘉实中证港股通创新药 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通创新药指数", "listed_on": "2025-08-07",
+      "replaces_nonadmitted": "513780.SH", "reason": "补未通过的中证港股通创新药基准，不重复已归档的国证港股通创新药。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250806_10787738.shtml"]
+    },
+    {
+      "symbol": "520880.SH", "name": "华宝恒生港股通创新药精选 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生港股通创新药精选指数", "listed_on": "2025-07-07",
+      "reason": "补恒生编制的创新药选样，与已归档同主题不同基准的样本仍相关。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://etf.sse.com.cn/disclosure/ssenotice/c/c_20250704_10783952.shtml", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-07-09/520880_20250709_1TOW.pdf"]
+    }
+  ]
+}

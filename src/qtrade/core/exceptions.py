@@ -43,5 +43,9 @@ class StrategyError(QtradeError):
     """策略内部错误（不应让单个策略错误打挂整个进程）。"""
 
 
+class RunAlreadyActiveError(QtradeError):
+    """同一策略和运行模式已被另一进程占用。"""
+
+
 class LLMError(QtradeError):
     """LLM 调用失败、超时、输出格式错误等。"""

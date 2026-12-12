@@ -53,9 +53,17 @@ class MultiStrategyRunner:
     # ---------------- 生命周期 ----------------
 
     def start(self, *, initial_cash: float = 100_000.0) -> dict[str, RunSession]:
-        for r in self.runners:
-            session = r.start(initial_cash=initial_cash)
-            self._sessions[r.strategy.id] = session
+        started: list[LiveRunner] = []
+        try:
+            for r in self.runners:
+                session = r.start(initial_cash=initial_cash)
+                self._sessions[r.strategy.id] = session
+                started.append(r)
+        except Exception:
+            for runner in reversed(started):
+                runner.stop(note="multi-run start rolled back")
+            self._sessions.clear()
+            raise
         log.info("MultiStrategyRunner started | strategies={}",
                  [r.strategy.id for r in self.runners])
         self.notifier.send(NotifyEvent.info(

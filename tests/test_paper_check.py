@@ -82,7 +82,8 @@ class _FallbackQuoteLoader(_GoodLoader):
         }
 
 
-def test_paper_check_validates_quotes_and_all_bar_periods():
+def test_paper_check_validates_quotes_and_all_bar_periods(monkeypatch):
+    monkeypatch.setattr("qtrade.data.adapters.base.realtime_session_reject_reason", lambda now=None: None)
     init_db()
 
     report = run_paper_check(["000001"], loader=_GoodLoader())
@@ -103,6 +104,20 @@ def test_paper_check_fails_when_realtime_quote_is_fallback():
     quote_item = next(item for item in report.items if item.name == "实时行情")
     assert quote_item.status == "FAIL"
     assert "fallback_quote" in quote_item.detail
+
+
+def test_paper_check_warns_instead_of_failing_when_market_is_closed(monkeypatch):
+    monkeypatch.setattr(
+        "qtrade.data.adapters.base.realtime_session_reject_reason",
+        lambda now=None: "outside_trading_session",
+    )
+    init_db()
+
+    report = run_paper_check(["000001"], loader=_GoodLoader(), include_bars=False)
+
+    quote_item = next(item for item in report.items if item.name == "实时行情")
+    assert quote_item.status == "WARN"
+    assert "当前休市" in quote_item.detail
 
 
 def test_paper_check_rejects_unknown_period():

@@ -1,0 +1,679 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v20/universe.json",
+  "selection": [
+    "集中对照两市公开目录、已有分钟验收及期内停牌披露。同一个跟踪基准只计最先严格通过的一只，不以当日回转代码数当成不同底层。",
+    "按原范围和分钟价量验收。已接受基准、不符合二级市场当日回转的品种、已知窗口内停牌、LOF 及货币基金不选。",
+    "本批包括首次分钟试采与上次因断连未验标的；另选少量旧异常日复验，不修补数据。旧异常日通过不等于全区间通过。"
+  ],
+  "catalogue_snapshot": {
+    "listing_cutoff": "2026-01-04",
+    "sse_source": "https://etf.sse.com.cn/fundlist/",
+    "sse_t0_list_count": 184,
+    "sse_no_lof_or_money_count": 146,
+    "szse_source": "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1",
+    "szse_returned_fund_count": 1097,
+    "szse_pre_cutoff_etf_list_count": 583,
+    "note": "目录反映查询时公布的上市清单，深圳的目录本身不标二级回转资格；结合交易所规则、指数、基金披露判定。"
+  },
+  "rule_sources": {
+    "SSE": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE": "https://www.szse.cn/disclosure/notice/general/t20190111_564052.html",
+    "bond_group_report": "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "primary_trial_symbols": [
+    "511110.SH",
+    "551300.SH",
+    "159200.SZ",
+    "551560.SH",
+    "159112.SZ",
+    "159700.SZ",
+    "551580.SH",
+    "551510.SH",
+    "159111.SZ",
+    "159116.SZ",
+    "159113.SZ",
+    "159115.SZ"
+  ],
+  "anomaly_rechecks": [
+    {
+      "symbol": "520600.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v3_batch01/manifest.json",
+      "previous_observed_sessions": 213,
+      "dates": [
+        "2026-10-28",
+        "2026-11-18"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20261028143000000"
+        },
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20261118143000000"
+        }
+      ]
+    },
+    {
+      "symbol": "513920.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v11_batch01/manifest.json",
+      "previous_observed_sessions": 200,
+      "dates": [
+        "2026-09-29",
+        "2026-10-19"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260929111500000"
+        },
+        {
+          "kind": "zero_volume",
+          "raw_time": "20261019111000000"
+        }
+      ]
+    },
+    {
+      "symbol": "513970.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v3_retry01/manifest.json",
+      "previous_observed_sessions": 200,
+      "dates": [
+        "2026-10-29"
+      ],
+      "previous_issues": [
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20261029110000000"
+        }
+      ]
+    },
+    {
+      "symbol": "513220.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v12_batch01/manifest.json",
+      "previous_observed_sessions": 160,
+      "dates": [
+        "2026-08-26",
+        "2026-08-31"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260826112500000"
+        },
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260831111500000"
+        }
+      ]
+    },
+    {
+      "symbol": "159101.SZ",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v4_retry01/manifest.json",
+      "previous_observed_sessions": 160,
+      "dates": [
+        "2026-08-25"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260825135000000"
+        }
+      ]
+    },
+    {
+      "symbol": "520990.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v5_batch01/manifest.json",
+      "previous_observed_sessions": 160,
+      "dates": [
+        "2026-08-31"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260831132000000"
+        }
+      ]
+    },
+    {
+      "symbol": "159329.SZ",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v8_batch01/manifest.json",
+      "previous_observed_sessions": 160,
+      "dates": [
+        "2026-08-07",
+        "2026-08-11"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260807110500000"
+        },
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260811132500000"
+        }
+      ]
+    },
+    {
+      "symbol": "159366.SZ",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v17_batch01/manifest.json",
+      "previous_observed_sessions": 120,
+      "dates": [
+        "2026-05-25"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260525132000000"
+        }
+      ]
+    },
+    {
+      "symbol": "513190.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v3_batch03/manifest.json",
+      "previous_observed_sessions": 88,
+      "dates": [
+        "2026-04-13",
+        "2026-05-07"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260413140000000"
+        },
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260507140000000"
+        }
+      ]
+    },
+    {
+      "symbol": "513360.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v15_batch01/manifest.json",
+      "previous_observed_sessions": 80,
+      "dates": [
+        "2026-05-07"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260507111500000"
+        }
+      ]
+    },
+    {
+      "symbol": "520550.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v15_batch01/manifest.json",
+      "previous_observed_sessions": 80,
+      "dates": [
+        "2026-03-10"
+      ],
+      "previous_issues": [
+        {
+          "kind": "zero_volume",
+          "raw_time": "20260310133000000"
+        }
+      ]
+    },
+    {
+      "symbol": "520830.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v8_retry01/manifest.json",
+      "previous_observed_sessions": 80,
+      "dates": [
+        "2026-04-30"
+      ],
+      "previous_issues": [
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20260430131000000"
+        }
+      ]
+    },
+    {
+      "symbol": "511360.SH",
+      "manifest": "data/research/baostock_etf_5m_t0_cohort_20260105_20261120_v2/manifest.json",
+      "previous_observed_sessions": 213,
+      "dates": [
+        "2026-06-17"
+      ],
+      "previous_issues": [
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20260617104500000"
+        },
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20260617105000000"
+        },
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20260617112500000"
+        },
+        {
+          "kind": "amount_per_unit_outliers",
+          "raw_time": "20260617130500000"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "symbol": "511110.SH",
+      "name": "易方达上证基准做市公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证基准做市公司债指数",
+      "listed_on": "2025-01-24",
+      "reason": "先前因 BaoStock 断连未取得分钟线，未有明确价量结论。",
+      "t0_evidence": "SSE fund catalogue, filtered for day-turnover eligibility.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-27/511110_20250827_VQ9S.pdf",
+        "https://etf.sse.com.cn/fundlist/"
+      ],
+      "trial_kind": "retry_unverified"
+    },
+    {
+      "symbol": "551300.SH",
+      "name": "摩根上证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SSE fund catalogue, filtered for day-turnover eligibility.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/551300_20260331_GGUA.pdf",
+        "https://etf.sse.com.cn/fundlist/"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159200.SZ",
+      "name": "富国中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://investor.szse.cn/fund/dynamic/t20250714_614871.html",
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "551560.SH",
+      "name": "兴业中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SSE fund catalogue, filtered for day-turnover eligibility.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250923_10792534.shtml",
+        "https://etf.sse.com.cn/fundlist/"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159112.SZ",
+      "name": "银华中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2026-07-20/f5b6252c-a612-4011-8fb4-670cc224e4e6.PDF",
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159700.SZ",
+      "name": "南方中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://docs.static.szse.cn/www/market/periodical/month/W020250805527893127270.html",
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "551580.SH",
+      "name": "泰康中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SSE fund catalogue, filtered for day-turnover eligibility.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250923_10792536.shtml",
+        "https://etf.sse.com.cn/fundlist/"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "551510.SH",
+      "name": "华泰柏瑞中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SSE fund catalogue, filtered for day-turnover eligibility.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-09-20/551510_20250920_R5MY.pdf",
+        "https://etf.sse.com.cn/fundlist/"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159111.SZ",
+      "name": "天弘中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159116.SZ",
+      "name": "工银瑞信中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159113.SZ",
+      "name": "大成中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "159115.SZ",
+      "name": "华安中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "该基准尚无通过者，分批顺序试其他代表；若其中一只通过，跳过同基准余项。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule; exchange 2025 report and listing catalogue confirm ETF identity.",
+      "sources": [
+        "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf",
+        "https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1000_lf&TABKEY=tab1"
+      ],
+      "trial_kind": "first_minute_trial"
+    },
+    {
+      "symbol": "520600.SH",
+      "name": "广发港股通汽车 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数",
+      "listed_on": "2024-12-30",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing announcement",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20241227_10767369.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "513920.SH",
+      "name": "华安恒生港股通中国央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通中国央企红利指数",
+      "listed_on": "2024-01-05",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.stcn.com/xinpi/jg-detail.html?id=3678152",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-01-05/513920_20240105_1E8Q.pdf",
+        "https://www.huaan.com.cn/funds/513920/index.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "513970.SH",
+      "name": "景顺长城恒生消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生消费指数",
+      "listed_on": "2023-04-21",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing announcement",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20230420_5720358.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "513220.SH",
+      "name": "招商中证全球中国互联网 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证全球中国互联网指数",
+      "listed_on": "2022-07-15",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-20/513220_20260320_WH42.pdf",
+        "https://www.ctsec.com/agedNews/detail/9317556"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "159101.SZ",
+      "name": "华夏国证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数",
+      "listed_on": "2025-09-03",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20250829_615758.html"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "520990.SH",
+      "name": "景顺长城国新港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证国新港股通央企红利指数",
+      "listed_on": "2024-07-10",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing notice",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/5740927.shtml",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-23/520990_20260523_RZ9R.pdf"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "159329.SZ",
+      "name": "南方东英沙特阿拉伯 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "富时沙特阿拉伯指数",
+      "listed_on": "2024-07-16",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2025-08-30/3b7dd223-0abd-4b59-b63a-87a48c4c21ae.PDF",
+        "https://www.szse.cn/disclosure/notice/t20240619_607734.html"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "159366.SZ",
+      "name": "永赢中证港股通医疗主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通医疗主题指数",
+      "listed_on": "2025-04-14",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "SZSE cross-border ETF rule and issuer disclosure of Hong Kong Connect index.",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-02-02/1224957562.PDF"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "513190.SH",
+      "name": "华夏港股通内地金融 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通内地金融指数",
+      "listed_on": "2023-10-11",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing announcement",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20231010_5727381.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "513360.SH",
+      "name": "博时全球中国教育 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证全球中国教育主题指数",
+      "listed_on": "2021-06-17",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "SSE cross-border ETF classification in the 2025-12-31 exchange inventory and fund disclosure.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-06-26/513360_20250626_QN32.pdf"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "520550.SH",
+      "name": "招商恒生港股通高股息低波动 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通高股息低波动指数",
+      "listed_on": "2025-01-24",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250123_10770577.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "520830.SH",
+      "name": "华泰柏瑞沙特阿拉伯 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "富时沙特阿拉伯指数",
+      "listed_on": "2024-07-16",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "t0_evidence": "listing announcement",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/5741132.shtml",
+        "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20240618_10758926.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    },
+    {
+      "symbol": "511360.SH",
+      "name": "海富通短融 ETF",
+      "group": "bond_control",
+      "benchmark": "中证短融指数",
+      "listed_on": "2020-09-25",
+      "reason": "仅复查旧验收标出的异常日。所有旧异常日按原标准通过后才重新下载全窗口。",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200924_5224478.shtml"
+      ],
+      "trial_kind": "point_recheck_before_full_trial"
+    }
+  ],
+  "new_documentary_exclusions": [
+    {
+      "symbol": "159318.SZ",
+      "date": "2026-04-15",
+      "reason": "银华恒指港股通 ETF 因持有人大会计票开市停牌。",
+      "source": "https://paper.cnstock.com/html/2026-04/15/content_2199924.htm"
+    },
+    {
+      "symbol": "159577.SZ",
+      "date": "2026-11-03",
+      "reason": "汇添富美国 50 ETF 开市停牌至 10:30。",
+      "source": "https://epaper.cs.com.cn/zgzqb/html/2026-11/03/nw.D110000zgzqb_20261103_1-B041.htm"
+    },
+    {
+      "symbol": "513100.SH",
+      "date": "2026-11-18",
+      "reason": "国泰纳斯达克 100 ETF 盘中至收市停牌。",
+      "source": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20261118_10838072.shtml"
+    },
+    {
+      "symbol": "513300.SH",
+      "date": "2026-10-20",
+      "reason": "华夏纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-20/513300_20261020_Q9KE.pdf"
+    },
+    {
+      "symbol": "513390.SH",
+      "date": "2026-10-30",
+      "reason": "博时纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-30/513390_20261030_9USY.pdf"
+    },
+    {
+      "symbol": "513870.SH",
+      "date": "2026-11-02",
+      "reason": "富国纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-02/513870_20261102_ARU8.pdf"
+    },
+    {
+      "symbol": "159659.SZ",
+      "date": "2026-09-17",
+      "reason": "招商纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-09-17/ba7c24b9-ac05-4c5e-89b5-d39ced118d53.PDF"
+    },
+    {
+      "symbol": "159660.SZ",
+      "date": "2026-08-10",
+      "reason": "汇添富纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-10/0c472566-22f5-4761-a1a3-ff233feecb82.PDF"
+    },
+    {
+      "symbol": "159696.SZ",
+      "date": "2026-08-28",
+      "reason": "易方达纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://static.cninfo.com.cn/finalpage/2026-08-28/1225518347.PDF"
+    },
+    {
+      "symbol": "159501.SZ",
+      "date": "2026-10-28",
+      "reason": "嘉实纳斯达克 100 ETF 开市停牌至 10:30。",
+      "source": "https://www.jsfund.cn/plat_files/upload/product_ann/20261027/202610271793090855691/%E5%98%89%E5%AE%9E%E7%BA%B3%E6%96%AF%E8%BE%BE%E5%85%8B100%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%91%EF%BC%88QDII%EF%BC%89%E4%BA%8C%E7%BA%A7%E5%B8%82%E5%9C%BA%E4%BA%A4%E6%98%93%E4%BB%B7%E6%A0%BC%E6%BA%A2%E4%BB%B7%E9%A3%8E%E9%99%A9%E6%8F%90%E7%A4%BA%E5%8F%8A%E5%81%9C%E5%A4%8D%E7%89%8C%E5%85%AC%E5%91%8A.pdf"
+    }
+  ]
+}

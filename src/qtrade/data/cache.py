@@ -25,9 +25,7 @@ def _bar_path(symbol: str, adjust: AdjustMode, period: str = "daily") -> Path:
     sym = normalize_symbol(symbol)
     # 路径布局：bars/{symbol}/{period}/{adjust}.parquet
     # 兼容旧布局 bars/{symbol}/{adjust}.parquet —— load_bars 自动迁移识别
-    p = settings.paths.cache_dir / "bars" / sym / period / f"{adjust}.parquet"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    return p
+    return settings.paths.cache_dir / "bars" / sym / period / f"{adjust}.parquet"
 
 
 def _legacy_bar_path(symbol: str, adjust: AdjustMode) -> Path:
@@ -50,6 +48,7 @@ def save_bars(df: pd.DataFrame, symbol: str, adjust: AdjustMode = "qfq", period:
 
     df["date"] = pd.to_datetime(df["date"])
     path = _bar_path(symbol, adjust, period)
+    path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         old = pd.read_parquet(path)
         df = pd.concat([old, df], ignore_index=True)
@@ -93,10 +92,18 @@ def has_cache(symbol: str, adjust: AdjustMode = "qfq", period: str = "daily") ->
 
 def cache_coverage(symbol: str, adjust: AdjustMode = "qfq", period: str = "daily") -> tuple[date, date] | None:
     """返回缓存中的 ``(min_date, max_date)``，无缓存返回 ``None``。"""
-    df = load_bars(symbol, adjust=adjust, period=period)
-    if df.empty:
+    path = _bar_path(symbol, adjust, period)
+    if not path.exists() and period == "daily":
+        legacy = _legacy_bar_path(symbol, adjust)
+        if legacy.exists():
+            path = legacy
+    if not path.exists():
         return None
-    return df["date"].min().date(), df["date"].max().date()
+    dates = pd.read_parquet(path, columns=["date"])["date"]
+    if dates.empty:
+        return None
+    timestamps = pd.to_datetime(dates)
+    return timestamps.min().date(), timestamps.max().date()
 
 
 def _end_timestamp(value: date | datetime | str, period: str) -> pd.Timestamp:

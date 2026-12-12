@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import subprocess
 from datetime import date
+from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 import typer
@@ -12,6 +14,7 @@ from typer.testing import CliRunner
 from qtrade.cli import (
     _build_factor_strategy_param_grid,
     _checkpoint_csv_writer,
+    _load_backtest_checkpoint_resume,
     _parse_param_grid,
     _validate_common_run_options,
     _validate_llm_run_options,
@@ -54,6 +57,142 @@ def test_run_paper_help_exposes_llm_safety_parameters():
     assert "--decision-interval-minutes" in result.output
     assert "--position-pct" in result.output
     assert "--max-position-pct" in result.output
+
+
+def test_run_paper_persists_replayable_runtime_config(monkeypatch):
+    import qtrade.persistence as persistence
+    from qtrade.runtime import live_runner as live_runner_mod
+
+    captured: dict = {}
+
+    class _Runner:
+        def __init__(self, **kwargs) -> None:
+            captured.update(kwargs)
+
+        def start(self, *, initial_cash: float):
+            account = SimpleNamespace(
+                cash=Decimal(str(initial_cash)),
+                total_assets=Decimal(str(initial_cash)),
+            )
+            return SimpleNamespace(run_id=1, run_uid="test-run", account=account)
+
+        @staticmethod
+        def tick():
+            return SimpleNamespace(
+                quotes_count=1,
+                signals_generated=0,
+                strategy_skipped=0,
+                orders_placed=0,
+                risk_rejected=0,
+                errors=[],
+            )
+
+        @staticmethod
+        def stop(note: str | None = None) -> None:
+            return None
+
+    monkeypatch.setattr(persistence, "init_db", lambda: None)
+    monkeypatch.setattr(live_runner_mod, "LiveRunner", _Runner)
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "run-paper",
+            "--strategy",
+            "ma_cross",
+            "--symbol",
+            "000001",
+            "--initial-cash",
+            "120000",
+            "--interval-seconds",
+            "10",
+            "--decision-interval-minutes",
+            "5",
+            "--position-pct",
+            "0.25",
+            "--once",
+        ],
+    )
+
+    assert result.exit_code == 0
+    config = captured["run_config"]
+    assert config["mode"] == "paper"
+    assert config["strategy"] == "ma_cross"
+    assert config["strategy_id"] == "ma_cross_v1"
+    assert config["symbols"] == ["000001.SZ"]
+    assert config["params"] == {
+        "fast_window": 5,
+        "slow_window": 20,
+        "position_pct": 0.25,
+    }
+    assert config["initial_cash"] == 120000.0
+    assert config["tick_interval_seconds"] == 10
+    assert config["decision_interval_seconds"] == 300
+    assert config["history_adjust"] == "qfq"
+    assert config["broker"] == "PaperBroker"
+    assert config["risk_policies"]["order"]["forbid_t0"] is True
+
+
+def test_observe_help_exposes_signal_only_controls():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["observe", "--help"])
+
+    assert result.exit_code == 0
+    assert "--strategy" in result.output
+    assert "--param" in result.output
+    assert "--decision-interval-minutes" in result.output
+    assert "--interval-seconds" in result.output
+    assert "--once" in result.output
+    assert "不下模拟单" in result.output
+
+
+def test_observe_rejects_llm_without_initializing_runtime(monkeypatch):
+    import qtrade.persistence as persistence
+
+    initialized = False
+
+    def _record_init() -> None:
+        nonlocal initialized
+        initialized = True
+
+    monkeypatch.setattr(persistence, "init_db", _record_init)
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["observe", "--strategy", "llm", "--once"])
+
+    assert result.exit_code != 0
+    assert "只支持技术策略" in result.output
+    assert initialized is False
+
+
+def test_observe_rejects_parameter_grid_before_initializing_runtime(monkeypatch):
+    import qtrade.persistence as persistence
+
+    initialized = False
+
+    def _record_init() -> None:
+        nonlocal initialized
+        initialized = True
+
+    monkeypatch.setattr(persistence, "init_db", _record_init)
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "observe",
+            "--strategy",
+            "bollinger",
+            "--param",
+            "window=20,30",
+            "--once",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "每个参数只接受一个值" in result.output
+    assert initialized is False
 
 
 def test_llm_check_help_exposes_preflight_parameters():
@@ -380,6 +519,63 @@ def test_backtest_compare_help_exposes_export_options():
     assert "--markdown-output" in result.output
 
 
+def test_backtest_stability_help_exposes_holdout_and_resource_options():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["backtest-stability", "--help"])
+
+    assert result.exit_code == 0
+    assert "--param" in result.output
+    assert "--evaluation-start" in result.output
+    assert "--max-symbols" in result.output
+    assert "--max-backtest-runs" in result.output
+    assert "--max-estimated-rows" in result.output
+    assert "--max-row-visits" in result.output
+    assert "--benchmark" in result.output
+    assert "--no-benchmark" in result.output
+    assert "--csv-output" in result.output
+
+
+def test_backtest_stability_rejects_too_many_runs_before_loading_data():
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "backtest-stability",
+            "--strategy",
+            "ma_cross",
+            "--symbol",
+            "000001",
+            "--symbol",
+            "600036",
+            "--max-backtest-runs",
+            "1",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "内部回测次数 4 超过资源保护上限 1" in result.output
+
+
+def test_backtest_stability_rejects_param_grid_values():
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "backtest-stability",
+            "--strategy",
+            "bollinger",
+            "--param",
+            "window=20,30",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "每个参数只接受一个值" in result.output
+
+
 def test_backtest_compare_cli_exports_without_live_network(monkeypatch, tmp_path):
     from qtrade.backtest import comparison as comparison_mod
     from qtrade.backtest.comparison import BacktestComparison, BacktestSummary
@@ -466,6 +662,8 @@ def test_backtest_grid_help_exposes_grid_options():
     assert "--sort-by" in result.output
     assert "--top" in result.output
     assert "--max-param" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--keep-trades" in result.output
     assert "--continue-on-error" in result.output
     assert "--checkpoint-csv" in result.output
@@ -492,6 +690,38 @@ def test_backtest_grid_resource_guard_blocks_large_grid_before_run():
     assert result.exit_code != 0
     assert "参数组合 2 超过资源保护上限" in result.output
     assert "--max-param-combinations" in result.output
+
+
+def test_backtest_grid_expanding_history_guard_blocks_before_cache(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "backtest-grid",
+            "--start",
+            "2020-01-01",
+            "--end",
+            "2024-12-31",
+            "--param",
+            "fast_window=5",
+            "--param",
+            "slow_window=20",
+            "--max-row-visits",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计重复扫描量" in result.output
+    assert "--max-row-visits" in result.output
 
 
 def test_backtest_grid_cli_exports_without_live_network(monkeypatch, tmp_path):
@@ -643,6 +873,54 @@ def test_checkpoint_csv_writer_records_failures(tmp_path):
     assert "fast_window must be < slow_window" in text
 
 
+def test_backtest_checkpoint_rejects_legacy_execution_model(tmp_path):
+    from qtrade.backtest.comparison import backtest_task_key
+
+    checkpoint_path = tmp_path / "legacy-checkpoint.csv"
+    checkpoint_path.write_text(
+        "status,strategy,strategy_id,params,symbols,start,end\n"
+        "ok,ma_cross,ma_cross_v1,,000001.SZ,2024-01-01,2024-01-31\n",
+        encoding="utf-8",
+    )
+    candidate_key = backtest_task_key(
+        strategy_name="ma_cross",
+        symbols=["000001.SZ"],
+        start=date(2024, 1, 1),
+        end=date(2024, 1, 31),
+    )
+
+    with pytest.raises(ValueError, match="旧回测口径"):
+        _load_backtest_checkpoint_resume(
+            checkpoint_path,
+            candidate_keys={candidate_key},
+            enabled=True,
+        )
+
+
+def test_backtest_checkpoint_rejects_incompatible_metrics_model(tmp_path):
+    from qtrade.backtest.comparison import backtest_task_key
+
+    checkpoint_path = tmp_path / "old-metrics-checkpoint.csv"
+    checkpoint_path.write_text(
+        "status,fold,stage,execution_model,metrics_model\n"
+        "ok,,,next_bar_open,legacy_metrics\n",
+        encoding="utf-8",
+    )
+    candidate_key = backtest_task_key(
+        strategy_name="ma_cross",
+        symbols=["000001.SZ"],
+        start=date(2024, 1, 1),
+        end=date(2024, 1, 31),
+    )
+
+    with pytest.raises(ValueError, match="指标模型"):
+        _load_backtest_checkpoint_resume(
+            checkpoint_path,
+            candidate_keys={candidate_key},
+            enabled=True,
+        )
+
+
 def test_backtest_grid_cli_resumes_from_checkpoint(monkeypatch, tmp_path):
     from qtrade.backtest import comparison as comparison_mod
     from qtrade.backtest.comparison import BacktestComparison, BacktestSummary
@@ -770,10 +1048,42 @@ def test_factor_mine_help_exposes_research_options():
     assert "--window" in result.output
     assert "--include-interactions" in result.output
     assert "--factor-sort-by" in result.output
+    assert "--max-symbols" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--csv-output" in result.output
 
 
-def test_factor_mine_cli_exports_without_live_network(monkeypatch, tmp_path):
+def test_factor_mine_candidate_workload_guard_blocks_before_cache(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-mine",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--max-row-visits",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计重复扫描量" in result.output
+    assert "--max-row-visits" in result.output
+
+
+@pytest.mark.parametrize("sort_by", [None, "test_rank_ic_abs"])
+def test_factor_mine_cli_exports_without_live_network(monkeypatch, tmp_path, sort_by):
     from qtrade.backtest import factors as factor_mod
     from qtrade.backtest.factors import FactorMiningReport, FactorScore, FactorWindowScore
 
@@ -831,7 +1141,7 @@ def test_factor_mine_cli_exports_without_live_network(monkeypatch, tmp_path):
             str(csv_path),
             "--markdown-output",
             str(md_path),
-        ],
+        ] + (["--factor-sort-by", sort_by] if sort_by else []),
     )
 
     assert result.exit_code == 0
@@ -839,6 +1149,11 @@ def test_factor_mine_cli_exports_without_live_network(monkeypatch, tmp_path):
     assert "ret_5" in result.output
     assert "factors.csv" in result.output
     assert "factors.md" in result.output
+    assert (sort_by or "train_rank_ic_abs") in result.output
+    assert "验证集" in result.output
+    assert "样本外 Rank IC 绝对值最高" not in result.output
+    if sort_by:
+        assert "仅用于探索" in result.output
     assert csv_path.read_text(encoding="utf-8").startswith("factor,expression")
     assert md_path.read_text(encoding="utf-8").startswith("# 因子挖掘报告")
 
@@ -852,6 +1167,9 @@ def test_factor_layer_help_exposes_layer_options():
     assert "--factor" in result.output
     assert "--groups" in result.output
     assert "--window" in result.output
+    assert "--max-symbols" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--csv-output" in result.output
 
 
@@ -951,6 +1269,9 @@ def test_factor_backtest_help_exposes_signal_options():
     assert "--entry-quantile" in result.output
     assert "--exit-quantile" in result.output
     assert "--direction" in result.output
+    assert "--max-symbols" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
 
 
 def test_factor_backtest_cli_runs_without_live_network(monkeypatch):
@@ -1034,6 +1355,8 @@ def test_factor_grid_help_exposes_grid_options():
     assert "--position-pct" in result.output
     assert "--max-symbols" in result.output
     assert "--max-param" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--keep-trades" in result.output
     assert "--continue-on-error" in result.output
     assert "--checkpoint-csv" in result.output
@@ -1067,6 +1390,44 @@ def test_factor_grid_resource_guard_blocks_large_grid_before_run():
     assert result.exit_code != 0
     assert "参数组合 4 超过资源保护上限" in result.output
     assert "--max-param-combinations" in result.output
+
+
+def test_factor_grid_expanding_history_guard_blocks_before_cache(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-grid",
+            "--factor",
+            "ret_5",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--lookback",
+            "20",
+            "--entry-quantile",
+            "0.8",
+            "--exit-quantile",
+            "0.5",
+            "--position-pct",
+            "0.2",
+            "--max-row-visits",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计重复扫描量" in result.output
+    assert "--max-row-visits" in result.output
 
 
 def test_factor_grid_cli_exports_without_live_network(monkeypatch, tmp_path):
@@ -1204,6 +1565,8 @@ def test_factor_walk_forward_help_exposes_window_options():
     assert "--test-days" in result.output
     assert "--step-days" in result.output
     assert "--max-backtest-runs" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--keep-trades" in result.output
     assert "--continue-on-error" in result.output
     assert "--checkpoint-csv" in result.output
@@ -1244,6 +1607,48 @@ def test_factor_walk_forward_resource_guard_blocks_too_many_internal_runs():
     assert result.exit_code != 0
     assert "内部回测次数" in result.output
     assert "超过资源保护上限 1" in result.output
+
+
+def test_factor_walk_forward_row_visit_guard_blocks_before_cache(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-walk-forward",
+            "--factor",
+            "ret_5",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-07-31",
+            "--lookback",
+            "20",
+            "--entry-quantile",
+            "0.8",
+            "--exit-quantile",
+            "0.5",
+            "--position-pct",
+            "0.2",
+            "--train-days",
+            "90",
+            "--test-days",
+            "30",
+            "--max-row-visits",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计重复扫描量" in result.output
+    assert "--max-row-visits" in result.output
 
 
 def test_factor_walk_forward_cli_exports_without_live_network(monkeypatch, tmp_path):
@@ -1680,10 +2085,70 @@ def test_factor_portfolio_help_exposes_portfolio_options():
     assert "--select-count" in result.output
     assert "--select-quantile" in result.output
     assert "--rebalance-days" in result.output
+    assert "--evaluation-start" in result.output
+    assert "--rebalance-offset" in result.output
     assert "--min-volume" in result.output
     assert "--price-limit-pct" in result.output
     assert "--max-symbols" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
     assert "--csv-output" in result.output
+
+
+def test_factor_portfolio_validate_help_exposes_split_options():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["factor-portfolio-validate", "--help"])
+
+    assert result.exit_code == 0
+    assert "--split-date" in result.output
+    assert "--factor" in result.output
+    assert "--select-count" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
+    assert "--csv-output" in result.output
+
+
+def test_factor_portfolio_walk_forward_help_exposes_resource_options():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["factor-portfolio-walk-forward", "--help"])
+
+    assert result.exit_code == 0
+    assert "--train-days" in result.output
+    assert "--test-days" in result.output
+    assert "--step-days" in result.output
+    assert "--max-backtest-ru" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
+
+
+def test_factor_portfolio_offset_stress_help_exposes_phase_options():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["factor-portfolio-offset-stress", "--help"])
+
+    assert result.exit_code == 0
+    assert "--evaluation-start" in result.output
+    assert "--rebalance-days" in result.output
+    assert "--max-backtest-ru" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
+    assert "--csv-output" in result.output
+
+
+def test_factor_portfolio_cost_stress_help_exposes_cost_options():
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["factor-portfolio-cost-stress", "--help"])
+
+    assert result.exit_code == 0
+    assert "--fee-bps" in result.output
+    assert "--slippage-bps" in result.output
+    assert "--evaluation-start" in result.output
+    assert "--max-backtest-ru" in result.output
+    assert "--max-estimated-r" in result.output
+    assert "--max-row-visits" in result.output
 
 
 def test_factor_portfolio_resource_guard_blocks_too_many_symbols_before_run():
@@ -1708,12 +2173,379 @@ def test_factor_portfolio_resource_guard_blocks_too_many_symbols_before_run():
     assert "标的数量 2 超过资源保护上限 1" in result.output
 
 
+def test_factor_portfolio_resource_guard_blocks_large_history_before_cache_access(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio",
+            "--factor",
+            "ret_5",
+            "--start",
+            "2020-01-01",
+            "--end",
+            "2024-12-31",
+            "--max-estimated-rows",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计历史样本行数" in result.output
+    assert "超过资源保护上限 100" in result.output
+    assert "--max-estimated-rows" in result.output
+
+
+def test_factor_portfolio_cost_stress_blocks_large_row_visit_budget_before_cache(monkeypatch):
+    from qtrade.data import cache as bar_cache
+
+    monkeypatch.setattr(
+        bar_cache,
+        "cache_coverage",
+        lambda *args, **kwargs: pytest.fail("资源超限时不应读取缓存"),
+    )
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-cost-stress",
+            "--factor",
+            "ret_5",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--max-row-visits",
+            "100",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "预计重复扫描量" in result.output
+    assert "超过资源保护上限" in result.output
+    assert "100；" in result.output
+    assert "--max-row-visits" in result.output
+
+
+def test_factor_portfolio_walk_forward_resource_guard_blocks_before_network():
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-walk-forward",
+            "--factor",
+            "ret_3",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-02-15",
+            "--train-days",
+            "14",
+            "--test-days",
+            "7",
+            "--max-backtest-runs",
+            "2",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "内部回测次数" in result.output
+    assert "超过资源保护上限 2" in result.output
+
+
+def test_factor_portfolio_offset_stress_resource_guard_blocks_before_network():
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-offset-stress",
+            "--factor",
+            "ret_3",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-02-15",
+            "--rebalance-days",
+            "5",
+            "--max-backtest-runs",
+            "2",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "内部回测次数 5" in result.output
+    assert "超过资源保护上限 2" in result.output
+
+
+def test_factor_portfolio_cost_stress_resource_guard_blocks_before_network():
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-cost-stress",
+            "--factor",
+            "ret_3",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-02-15",
+            "--rebalance-days",
+            "5",
+            "--max-backtest-runs",
+            "2",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "内部回测次数 20" in result.output
+    assert "超过资源保护上限 2" in result.output
+
+
+def test_factor_portfolio_validate_cli_runs_without_live_network(monkeypatch, tmp_path):
+    import numpy as np
+    import pandas as pd
+
+    from qtrade.backtest import factor_portfolio as portfolio_mod
+    from qtrade.data.loader import DataLoader
+
+    class _Adapter:
+        name = "holdout-cli"
+
+        def fetch_daily_bars(self, symbol, start, end, adjust="qfq"):
+            dates = pd.date_range(start=start, periods=30, freq="B")
+            if symbol == "000001.SZ":
+                close = np.concatenate([np.linspace(10, 18, 15), np.linspace(18, 12, 15)])
+            else:
+                close = np.concatenate([np.linspace(18, 12, 15), np.linspace(12, 20, 15)])
+            volume = np.full(len(close), 1_000_000.0)
+            return pd.DataFrame(
+                {
+                    "date": dates,
+                    "open": close,
+                    "high": close,
+                    "low": close,
+                    "close": close,
+                    "volume": volume,
+                    "amount": close * volume,
+                    "symbol": symbol,
+                    "adjust": adjust,
+                }
+            )
+
+    monkeypatch.setattr(portfolio_mod, "get_loader", lambda: DataLoader(adapters=[_Adapter()]))
+    csv_path = tmp_path / "factor-portfolio-holdout.csv"
+    md_path = tmp_path / "factor-portfolio-holdout.md"
+    runner = CliRunner()
+
+    result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-validate",
+            "--factor",
+            "ret_3",
+            "--symbol",
+            "000001",
+            "--symbol",
+            "000002",
+            "--start",
+            "2024-01-01",
+            "--split-date",
+            "2024-01-22",
+            "--end",
+            "2024-02-15",
+            "--window",
+            "3",
+            "--select-count",
+            "1",
+            "--fee-bps",
+            "0",
+            "--slippage-bps",
+            "0",
+            "--csv-output",
+            str(csv_path),
+            "--markdown-output",
+            str(md_path),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert "因子组合时间留出验证" in result.output
+    assert "样本外跑赢基准" in result.output
+    assert csv_path.read_text(encoding="utf-8").startswith("period,history_start,evaluation_start")
+    assert md_path.read_text(encoding="utf-8").startswith("# 因子组合时间留出验证")
+
+    walk_csv_path = tmp_path / "factor-portfolio-walk-forward.csv"
+    walk_md_path = tmp_path / "factor-portfolio-walk-forward.md"
+    walk_result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-walk-forward",
+            "--factor",
+            "ret_3",
+            "--symbol",
+            "000001",
+            "--symbol",
+            "000002",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-02-15",
+            "--train-days",
+            "14",
+            "--test-days",
+            "7",
+            "--step-days",
+            "7",
+            "--window",
+            "3",
+            "--select-count",
+            "1",
+            "--fee-bps",
+            "0",
+            "--slippage-bps",
+            "0",
+            "--csv-output",
+            str(walk_csv_path),
+            "--markdown-output",
+            str(walk_md_path),
+        ],
+    )
+
+    assert walk_result.exit_code == 0
+    assert "因子组合滚动样本外验证" in walk_result.output
+    assert "连续样本外策略收益" in walk_result.output
+    assert "独立折收益不做复合" in walk_result.output
+    assert walk_csv_path.read_text(encoding="utf-8").startswith(
+        "fold,train_start,train_end,test_start,test_end"
+    )
+    assert walk_md_path.read_text(encoding="utf-8").startswith("# 因子组合滚动样本外验证")
+
+    stress_csv_path = tmp_path / "factor-portfolio-offset-stress.csv"
+    stress_md_path = tmp_path / "factor-portfolio-offset-stress.md"
+    stress_result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-offset-stress",
+            "--factor",
+            "ret_3",
+            "--symbol",
+            "000001",
+            "--symbol",
+            "000002",
+            "--start",
+            "2024-01-01",
+            "--evaluation-start",
+            "2024-01-22",
+            "--end",
+            "2024-02-15",
+            "--rebalance-days",
+            "3",
+            "--window",
+            "3",
+            "--select-count",
+            "1",
+            "--fee-bps",
+            "0",
+            "--slippage-bps",
+            "0",
+            "--csv-output",
+            str(stress_csv_path),
+            "--markdown-output",
+            str(stress_md_path),
+        ],
+    )
+
+    assert stress_result.exit_code == 0
+    assert "因子组合调仓偏移压力测试" in stress_result.output
+    assert "相对收益极差" in stress_result.output
+    assert "不要从结果中挑选最佳偏移" in stress_result.output
+    assert stress_csv_path.read_text(encoding="utf-8").startswith(
+        "rebalance_offset,initial_cash_sample_days,first_rebalance_date"
+    )
+    assert stress_md_path.read_text(encoding="utf-8").startswith("# 因子组合调仓偏移压力测试")
+
+    cost_csv_path = tmp_path / "factor-portfolio-cost-stress.csv"
+    cost_md_path = tmp_path / "factor-portfolio-cost-stress.md"
+    cost_result = runner.invoke(
+        app,
+        [
+            "factor-portfolio-cost-stress",
+            "--factor",
+            "ret_3",
+            "--symbol",
+            "000001",
+            "--symbol",
+            "000002",
+            "--start",
+            "2024-01-01",
+            "--evaluation-start",
+            "2024-01-22",
+            "--end",
+            "2024-02-15",
+            "--rebalance-days",
+            "3",
+            "--window",
+            "3",
+            "--select-count",
+            "1",
+            "--fee-bps",
+            "0",
+            "--slippage-bps",
+            "0",
+            "--slippage-bps",
+            "100",
+            "--csv-output",
+            str(cost_csv_path),
+            "--markdown-output",
+            str(cost_md_path),
+        ],
+    )
+
+    assert cost_result.exit_code == 0
+    assert "因子组合成本与滑点压力测试" in cost_result.output
+    assert "逐相位收益单调不升" in cost_result.output
+    assert "不要用本测试选择最有利的成本或偏移" in cost_result.output
+    assert cost_csv_path.read_text(encoding="utf-8").startswith(
+        "fee_bps,slippage_bps,total_cost_bps,rebalance_offset"
+    )
+    assert cost_md_path.read_text(encoding="utf-8").startswith("# 因子组合成本与滑点压力测试")
+
+
 def test_factor_portfolio_cli_exports_without_live_network(monkeypatch, tmp_path):
     from qtrade.backtest import factor_portfolio as portfolio_mod
     from qtrade.backtest.factor_portfolio import FactorPortfolioDay, FactorPortfolioReport
     from qtrade.backtest.metrics import Metrics
 
     captured = {}
+
+    def _fake_metrics(total_return, final_equity):
+        return Metrics(
+            total_return=total_return,
+            annual_return=0.12,
+            annual_volatility=0.2,
+            sharpe=0.5,
+            sortino=0.6,
+            calmar=0.7,
+            max_drawdown=-0.04,
+            max_drawdown_duration_days=3,
+            win_rate=0.0,
+            profit_loss_ratio=0.0,
+            n_trades=0,
+            final_equity=final_equity,
+            initial_equity=100_000.0,
+        )
 
     def _fake_run_factor_portfolio_backtest(**kwargs):
         captured.update(kwargs)
@@ -1723,6 +2555,9 @@ def test_factor_portfolio_cli_exports_without_live_network(monkeypatch, tmp_path
         assert kwargs["select_count"] == 1
         assert kwargs["respect_tradeability"] is True
         assert kwargs["price_limit_pct"] is None
+        assert kwargs["adjust"] == "none"
+        assert kwargs["rebalance_offset"] == 0
+        assert kwargs["evaluation_start"] is None
         return FactorPortfolioReport(
             symbols=["000001.SZ", "000002.SZ"],
             factor="ret_5",
@@ -1740,34 +2575,33 @@ def test_factor_portfolio_cli_exports_without_live_network(monkeypatch, tmp_path
             price_limit_pct=None,
             limit_buffer_bps=5.0,
             initial_equity=100_000.0,
-            metrics=Metrics(
-                total_return=0.08,
-                annual_return=0.12,
-                annual_volatility=0.2,
-                sharpe=0.5,
-                sortino=0.6,
-                calmar=0.7,
-                max_drawdown=-0.04,
-                max_drawdown_duration_days=3,
-                win_rate=0.0,
-                profit_loss_ratio=0.0,
-                n_trades=0,
-                final_equity=108_000.0,
-                initial_equity=100_000.0,
-            ),
+            adjust="none",
+            metrics=_fake_metrics(0.08, 108_000.0),
+            benchmark_metrics=_fake_metrics(0.05, 105_000.0),
+            excess_metrics=_fake_metrics(0.0286, 102_860.0),
+            tracking_error=0.1,
+            information_ratio=0.3,
             days=[
                 FactorPortfolioDay(
                     date=date(2024, 1, 8),
+                    signal_date=date(2024, 1, 5),
+                    return_end_date=date(2024, 1, 9),
                     selected_symbols=["000001.SZ"],
                     blocked_buy_symbols=["000002.SZ"],
                     blocked_sell_symbols=[],
                     gross_return=0.01,
                     cost_return=0.0004,
                     net_return=0.0096,
+                    benchmark_return=0.005,
+                    excess_return=0.00458,
                     turnover=1.0,
                     holdings=1,
                     eligible_count=1,
+                    gross_exposure=1.0,
+                    traded_notional=100_000.0,
                     equity=100_960.0,
+                    benchmark_equity=100_500.0,
+                    excess_equity=100_458.0,
                 )
             ],
         )
@@ -1797,6 +2631,8 @@ def test_factor_portfolio_cli_exports_without_live_network(monkeypatch, tmp_path
             "1",
             "--rebalance-days",
             "5",
+            "--adjust",
+            "none",
             "--csv-output",
             str(csv_path),
             "--markdown-output",
@@ -1808,8 +2644,13 @@ def test_factor_portfolio_cli_exports_without_live_network(monkeypatch, tmp_path
     assert "因子组合回测" in result.output
     assert "factor-portfolio.csv" in result.output
     assert "factor-portfolio.md" in result.output
+    assert "相对基准收益" in result.output
     assert captured["direction"] == "high"
-    assert csv_path.read_text(encoding="utf-8").startswith("date,selected_symbols")
+    assert csv_path.read_text(encoding="utf-8").startswith(
+        "date,signal_date,return_end_date,execution_model"
+    )
+    assert "benchmark_model" in csv_path.read_text(encoding="utf-8").splitlines()[0]
+    assert ",none," in csv_path.read_text(encoding="utf-8")
     assert md_path.read_text(encoding="utf-8").startswith("# 因子组合回测报告")
 
 

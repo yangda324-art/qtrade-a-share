@@ -1,0 +1,79 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v13/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。遵循交易所和发行人证据，同一指数只保留一只实际通过验收的产品。",
+    "优先补未覆盖的底层市场或资产；不把尚未入库的同指数替代产品算作已补齐。相近指数可有成份重叠。",
+    "不变更 BaoStock、冻结日期、不复权、完整交易日、正成交量或金额校验。优先用串行短分片验收。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "511110.SH",
+      "name": "易方达上证基准做市公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证基准做市公司债指数",
+      "listed_on": "2025-01-24",
+      "reason": "补沪市做市公司债基准。此前同指数的南方、华夏及海富通均未通过。",
+      "t0_evidence": "SSE bond ETF day-turnover rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-08-27/511110_20250827_VQ9S.pdf"
+      ],
+      "replaces_nonadmitted": "511070.SH"
+    },
+    {
+      "symbol": "159397.SZ",
+      "name": "广发深证基准做市信用债 ETF",
+      "group": "bond_control",
+      "benchmark": "深证基准做市信用债指数",
+      "listed_on": "2025-02-07",
+      "reason": "补深市做市信用债基准，与已归档的政策性金融债和国债区分。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20250127_611772.html"
+      ],
+      "replaces_nonadmitted": "159398.SZ"
+    },
+    {
+      "symbol": "551520.SH",
+      "name": "汇添富中证 AAA 科创债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-09-24",
+      "reason": "补跨沪深市场的科创公司债基准；之前易方达与华夏版本都未入库。",
+      "t0_evidence": "SSE bond ETF day-turnover rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/551520_20260331_WY9G.pdf",
+        "https://www.sse.com.cn/assortment/fund/list/etfinfo/basic/index.shtml?FUNDID=551520"
+      ],
+      "replaces_nonadmitted": "551550.SH"
+    },
+    {
+      "symbol": "511120.SH",
+      "name": "广发上证 AAA 科创债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "补只覆盖沪市的科创公司债基准；可能与中证版本有较多成份重叠，作为信用债对照单列。",
+      "t0_evidence": "SSE bond ETF day-turnover rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-30/511120_20260330_PJTT.pdf"
+      ],
+      "replaces_nonadmitted": "551000.SH"
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v1/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "场内竞价买入后支持当日卖出的沪深 ETF，且在研究起点前已上市。",
+    "不重复原有 17 个代码或已覆盖的底层基准；同地区或同行业的不同指数仍可能相关。",
+    "优先补不同国家及行业，债券单列为对照。未按区间收益率或回测结果筛选。",
+    "发现研究区间内确切的二级市场停牌则不进入本轮待采名单；不把暂停申购赎回或条件性溢价提示当作已停牌。公开公告的初筛不是完整停牌日历，K 线可用性仍待验收。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_cross_border_secondary_market": "https://edu.sse.com.cn/etfgame/gametopic/c/4940398.shtml",
+    "SSE_2026_trading_rules": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "suggested_first_probe": {
+    "symbols": ["513090.SH", "513800.SH", "520830.SH", "520580.SH", "513400.SH", "513970.SH", "520600.SH", "511520.SH"],
+    "dates": ["2026-01-05", "2026-06-16", "2026-11-20"],
+    "max_requests": 24,
+    "workers": 1,
+    "note": "首、中、尾各取一个固定交易日；抽查通过不代表全区间完整，正式归档仍用原门槛。"
+  },
+  "candidates": [
+    {
+      "symbol": "513090.SH", "name": "易方达香港证券 ETF", "group": "cross_border_equity",
+      "benchmark": "中证香港证券投资主题指数", "listed_on": "2020-03-26",
+      "reason": "港股券商主题，补现有恒生科技、医疗和红利之外的行业。",
+      "t0_evidence": "SSE cross-border ETF rule plus product disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-06-18/513090_20260618_4IRX.pdf"]
+    },
+    {
+      "symbol": "513800.SH", "name": "南方顶峰 TOPIX ETF", "group": "cross_border_equity",
+      "benchmark": "东证指数（TOPIX）", "listed_on": "2019-06-25",
+      "reason": "日本宽基，与旧批日经225不是同一个指数，但仍属同一市场。",
+      "t0_evidence": "SSE cross-border ETF rule plus exchange connectivity listing and product report",
+      "sources": ["https://english.sse.com.cn/access/etf/", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-03-30/513800_20240330_IKKZ.pdf"]
+    },
+    {
+      "symbol": "520830.SH", "name": "华泰柏瑞沙特阿拉伯 ETF", "group": "cross_border_equity",
+      "benchmark": "富时沙特阿拉伯指数", "listed_on": "2024-07-16",
+      "reason": "新增中东股票市场，不当作原油或商品期货的替代。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://etf.sse.com.cn/disclosure/ssenotice/c/5741132.shtml", "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20240618_10758926.shtml"]
+    },
+    {
+      "symbol": "520580.SH", "name": "招商利安新兴亚洲 ETF", "group": "cross_border_equity",
+      "benchmark": "新交所新兴亚洲精选50指数", "listed_on": "2025-02-20",
+      "reason": "新增亚洲多国股票组合，与旧批泛东南亚科技主题不同。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250219_10771297.shtml", "https://static.cmfchina.com/web/fundDetail/520580/index.html"]
+    },
+    {
+      "symbol": "513400.SH", "name": "鹏华道琼斯 ETF", "group": "cross_border_equity",
+      "benchmark": "道琼斯工业平均指数", "listed_on": "2024-02-02",
+      "reason": "美股蓝筹宽基，与旧批标普500同市场但跟踪基准不同。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20240201_5735246.shtml"]
+    },
+    {
+      "symbol": "513970.SH", "name": "景顺长城恒生消费 ETF", "group": "cross_border_equity",
+      "benchmark": "恒生消费指数", "listed_on": "2023-04-21",
+      "reason": "港股消费行业，不再另选同指数的其他基金。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20230420_5720358.shtml"]
+    },
+    {
+      "symbol": "520600.SH", "name": "广发港股通汽车 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数", "listed_on": "2024-12-30",
+      "reason": "港股汽车产业样本，与券商及一般消费分别记录。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20241227_10767369.shtml"]
+    },
+    {
+      "symbol": "511520.SH", "name": "富国7-10年政金债 ETF", "group": "bond_control",
+      "benchmark": "中债-7-10年政策性金融债指数", "listed_on": "2022-10-25",
+      "reason": "政策性金融债对照，与已有30年国债的发行主体和期限均不同。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20221024_5710431.shtml"]
+    },
+    {
+      "symbol": "511160.SH", "name": "东财1-3年国债 ETF", "group": "bond_control",
+      "benchmark": "中证1-3年国债指数", "listed_on": "2025-01-06",
+      "reason": "补短久期国债，与10年和已入库的30年国债分组比较。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250103_10767685.shtml"]
+    },
+    {
+      "symbol": "511260.SH", "name": "国泰10年国债 ETF", "group": "bond_control",
+      "benchmark": "上证10年期国债指数", "listed_on": "2017-08-24",
+      "reason": "10年期国债对照，不与同一久期的其他基金重复。",
+      "t0_evidence": "SSE bond ETF rule plus product disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-19/511260_20260319_NNHW.pdf"]
+    },
+    {
+      "symbol": "159651.SZ", "name": "平安0-3年国开债 ETF", "group": "bond_control",
+      "benchmark": "中债-0-3年国开行债券指数", "listed_on": "2022-11-16",
+      "reason": "短久期国开债，和长一些的政金债、短期国债分别比较。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20221111_597291.html"]
+    },
+    {
+      "symbol": "511060.SH", "name": "海富通5年地方债 ETF", "group": "bond_control",
+      "benchmark": "上证5年期地方政府债指数", "listed_on": "2019-12-12",
+      "reason": "地方政府债对照，与城投公司发行的债券不是同一类。",
+      "t0_evidence": "SSE bond ETF rule plus product disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-12-09/511060_20251209_6X27.pdf"]
+    },
+    {
+      "symbol": "511220.SH", "name": "海富通城投债 ETF", "group": "bond_control",
+      "benchmark": "上证城投债指数", "listed_on": "2014-12-16",
+      "reason": "补城投信用债，不与地方政府债或一般公司债混为一组。",
+      "t0_evidence": "SSE bond ETF rule plus product disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-07-31/511220_20250731_ODBV.pdf"]
+    },
+    {
+      "symbol": "511030.SH", "name": "平安中高等级公司债 ETF", "group": "bond_control",
+      "benchmark": "中债-中高等级公司债利差因子指数", "listed_on": "2019-03-22",
+      "reason": "上交所公司债利差因子对照，不同于已有短融、可转债。",
+      "t0_evidence": "SSE bond ETF rule plus product disclosure",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-12-03/511030_20251203_33EE.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-05-30/511030_20250530_RWUI.pdf"]
+    },
+    {
+      "symbol": "551500.SH", "name": "易方达科创债 ETF", "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数", "listed_on": "2025-07-17",
+      "reason": "科创债信用主题，不是科创板股票 ETF。",
+      "t0_evidence": "SSE bond ETF rule plus exchange product notice",
+      "sources": ["https://etf.sse.com.cn/fundtrends/c/c_20250717_10785702.shtml"]
+    },
+    {
+      "symbol": "159395.SZ", "name": "大成深市做市信用债 ETF", "group": "bond_control",
+      "benchmark": "深证基准做市信用债指数", "listed_on": "2025-01-27",
+      "reason": "深市基准做市信用债，对照沪市公司债样本。",
+      "t0_evidence": "listing announcement",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20250122_611680.html"]
+    }
+  ],
+  "not_prioritized_due_to_confirmed_halt_examples": [
+    {
+      "symbol": "159100.SZ", "name": "华夏巴西 ETF", "date": "2026-02-02", "halt_window": "开市至 10:30",
+      "source": "https://www.chinaamc.com/upload/resources/file/2026/02/02/77f8162055894edda0bc77e559cb414e.pdf"
+    },
+    {
+      "symbol": "520870.SH", "name": "易方达巴西 ETF", "date": "2026-01-30", "halt_window": "开市至 10:30",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-30/520870_20260130_V7HC.pdf"
+    },
+    {
+      "symbol": "159696.SZ", "name": "易方达纳斯达克100 ETF", "date": "2026-08-24", "halt_window": "开市至 10:30",
+      "source": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-24/b2a29ce5-5065-466b-88e6-0093ec1323ea.PDF"
+    },
+    {
+      "symbol": "513350.SH", "name": "富国标普油气 ETF", "date": "2026-03-26", "halt_window": "开市至 10:30",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-26/513350_20260326_FG1P.pdf"
+    },
+    {
+      "symbol": "513850.SH", "name": "易方达 MSCI 美国50 ETF", "date": "2026-11-20", "halt_window": "开市至 10:30",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-20/513850_20261120_XONK.pdf"
+    }
+  ]
+}

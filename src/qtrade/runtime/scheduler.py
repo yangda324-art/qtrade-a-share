@@ -13,16 +13,16 @@
 """
 from __future__ import annotations
 
+import signal
 from dataclasses import dataclass, field
-from datetime import datetime
-from threading import Event
+from threading import Event, current_thread, main_thread
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from qtrade.core.calendar import is_in_trading_session, is_trading_day
 from qtrade.core.logging import get_logger
-from qtrade.core.time import utcnow
+from qtrade.core.time import utc_naive_to_market_time, utcnow
 from qtrade.runtime.live_runner import LiveRunner
 
 log = get_logger(__name__)
@@ -42,7 +42,7 @@ class SchedulerService:
     _stop_event: Event = field(default_factory=Event)
 
     def start(self) -> None:
-        """阻塞调用：进入调度循环，直到收到 SIGINT。"""
+        """阻塞调用：进入调度循环，直到收到 SIGINT 或 SIGTERM。"""
         sched = BlockingScheduler(timezone="Asia/Shanghai")
         self._scheduler = sched
 
@@ -78,11 +78,14 @@ class SchedulerService:
             self._tick_label(),
             self.post_market_hour, self.post_market_minute,
         )
+        previous_sigterm = self._install_sigterm_handler()
         try:
             sched.start()
         except (KeyboardInterrupt, SystemExit):
             log.info("scheduler interrupted, shutting down...")
             self.stop()
+        finally:
+            self._restore_sigterm_handler(previous_sigterm)
 
     def stop(self) -> None:
         if self._scheduler and self._scheduler.running:
@@ -113,11 +116,28 @@ class SchedulerService:
             return f"*/{self.interval_seconds}s"
         return f"*/{self.interval_minutes}min"
 
+    @staticmethod
+    def _raise_system_exit(_signum, _frame) -> None:
+        raise SystemExit(0)
+
+    @classmethod
+    def _install_sigterm_handler(cls):
+        if current_thread() is not main_thread():
+            return None
+        previous = signal.getsignal(signal.SIGTERM)
+        signal.signal(signal.SIGTERM, cls._raise_system_exit)
+        return previous
+
+    @staticmethod
+    def _restore_sigterm_handler(previous) -> None:
+        if previous is not None and current_thread() is main_thread():
+            signal.signal(signal.SIGTERM, previous)
+
     # ---------------- 任务包装：节假日过滤 + 异常隔离 ----------------
 
     def _wrap(self, fn, name: str):
         def runner():
-            now = utcnow()
+            now = utc_naive_to_market_time(utcnow())
             if not is_trading_day(now):
                 log.debug("[{}] skip non-trading day", name)
                 return
@@ -129,7 +149,7 @@ class SchedulerService:
         return runner
 
     def _wrap_tick(self):
-        now = datetime.now()       # APScheduler 给的就是本地时间
+        now = utc_naive_to_market_time(utcnow())
         if not is_trading_day(now):
             return
         if not is_in_trading_session(now):

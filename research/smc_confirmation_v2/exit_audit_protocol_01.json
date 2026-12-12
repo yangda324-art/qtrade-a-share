@@ -1,0 +1,52 @@
+{
+  "schema": "smc_four_exit_audit_protocol_v1",
+  "targets": [
+    [
+      "sh.600376",
+      "2024-11-29"
+    ],
+    [
+      "sh.600744",
+      "2024-11-29"
+    ],
+    [
+      "sz.000547",
+      "2024-11-29"
+    ],
+    [
+      "sz.000932",
+      "2024-12-02"
+    ]
+  ],
+  "baseline_sha256": {
+    "continuation_protocol_01.json": "fcebb589bfdaa6fd1b85d245240585af60763ac707013e780829062cae3c1e07",
+    "trade_review_protocol_01.json": "c0a07db34214d6e342230872d4009e4e2a0d176c6ff4b8931bd522393dccaccf",
+    "continuation_01/exploratory_validation.json": "46cca34e9c6b4ab9eca294077ed6811b7a6fb2a85e43b831a444ceebfeb62764",
+    "trade_review_01/exploratory_validation.json": "70413ced4f3b7e02962af8b788a840cca301ea668e73c0239d82516258d07d53",
+    "run_01/event_audit.json": "f98f110bb69655c6b6e9824a83bb46a7a8542a79bb8b31caab27d4e933274199",
+    "run_01/v2/signals.json": "4a73be3ed47641463c7d162c347519bb7f9dceb68b69712e447a4c9c4bd063cc",
+    "run_01/v2/exploratory_validation.json": "ebbe24145dde65d15638ce766242748f80935874051584870ad52744577a7f9a"
+  },
+  "code_sha256": {
+    "scripts/audit_smc_exits.py": "2346c4dfe799f537dbb1c8c01a786287bb2c0d01022f37816fa03ef29a7a1761",
+    "src/qtrade/backtest/smc_exit_audit.py": "c0c69c165d087c43eaf761ed71ebd0748a2f273d777e8d1a6f7c979c49e82452",
+    "src/qtrade/backtest/smc_trade_review.py": "be4f8dcc5848decaf0260b682d4cab55db6d057b5baf7ceec491b9f4be20fbc9",
+    "src/qtrade/backtest/cohort_attribution.py": "42b08ca39df5ee4ebdcba0d00f2c3c282506d91d80232174ef42cd973591938a",
+    "research/smc_confirmation_v2/EXIT_AUDIT_PROTOCOL.md": "4e6aa309a6923baf5afae225d22f4109ffac4bd6617c74e38e2c77a3be07a744",
+    "tests/test_smc_exit_audit.py": "5e3e20723d98c0ea34b25b803b0ac49a8410c2c6af4ef35a48bb11b5a4c72f29",
+    "tests/test_smc_accounting.py": "4a4ca101e450c1a96963f308e1b0fa82c3e9dfc204d0aaa5e822fd9f62338dd5",
+    "tests/test_smc_trade_review.py": "3287ecb03350c7cd1087e64129f4a4838019a9fc7270017ef3ccc3defbf9ea16"
+  },
+  "purpose": "correctness_audit_not_strategy_experiment",
+  "real_data_strategy_rerun": false,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "parameter_search": false,
+  "read_2025_prices": false,
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "cpu_seconds": 120,
+    "file_mib": 16
+  }
+}

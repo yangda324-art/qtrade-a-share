@@ -1,0 +1,108 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v17/universe.json",
+  "selection": [
+    "试采仍无合格代表的指数。同一指数只留最终通过的一个产品；此前未通过的同指数产品不计数。",
+    "使用原 BaoStock 分钟线、交易时段和价量验收口径，债券放在对照组。"
+  ],
+  "rule_sources": {
+    "SZSE_fund_day_turnover": "https://www.szse.cn/www/investor/warning/t20210104_584079.html",
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159323.SZ",
+      "name": "华夏中证港股通汽车产业主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数",
+      "benchmark_id": "931239",
+      "listed_on": "2025-01-08",
+      "reason": "为未入库的中证港股通汽车产业主题指数选另一上市较早的代表。",
+      "t0_evidence": "The reproduced exchange notice explicitly confirms day turnover.",
+      "sources": ["https://pdf.dfcfw.com/pdf/H2_AN202501031641521829_1.pdf"]
+    },
+    {
+      "symbol": "159718.SZ",
+      "name": "平安中证港股通医药卫生综合 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通医药卫生综合指数",
+      "listed_on": "2021-12-28",
+      "reason": "补试与创新药窄行业不同的综合医药基准，之前同指数产品未入库。",
+      "t0_evidence": "The reproduced exchange notice explicitly confirms day turnover.",
+      "sources": ["https://fund.pingan.com/nasfile/1640652254449.pdf", "https://card.cgbchina.com.cn/noticeNewDetail.gsp?id=2602837"]
+    },
+    {
+      "symbol": "159251.SZ",
+      "name": "万家国证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通科技指数",
+      "benchmark_id": "987008",
+      "listed_on": "2025-07-24",
+      "reason": "补试该指数的另一代表，与已归档中证港股通科技及恒生科技不是同一个指数。",
+      "t0_evidence": "The reproduced exchange notice explicitly confirms day turnover.",
+      "sources": ["https://stcn.com/xinpi/jg-detail.html?id=7033754"]
+    },
+    {
+      "symbol": "159281.SZ",
+      "name": "天弘中证港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通央企红利指数",
+      "listed_on": "2025-09-02",
+      "reason": "换一只产品试采尚无合格代表的中证港股通央企红利指数。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250828_615732.html"]
+    },
+    {
+      "symbol": "159569.SZ",
+      "name": "景顺长城国证港股通红利低波动率 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通红利低波动率指数",
+      "listed_on": "2024-08-22",
+      "reason": "补试不同于现有标普港股通低波红利的国证指数。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20240819_608737.html", "https://static.cninfo.com.cn/finalpage/2025-08-20/1224517350.pdf"]
+    },
+    {
+      "symbol": "520520.SH",
+      "name": "华泰柏瑞恒生消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生消费指数",
+      "benchmark_id": "HSCGSI",
+      "listed_on": "2024-11-01",
+      "reason": "为仍无合格代表的恒生消费指数试另一较早上市的 QDII 基金。",
+      "t0_evidence": "SSE cross-border ETF rule and issuer product disclosure.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2024-10-29/520520_20241029_5WMC.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-18/520520_20260318_KNMA.pdf"]
+    },
+    {
+      "symbol": "159396.SZ",
+      "name": "博时深证基准做市信用债 ETF",
+      "group": "bond_control",
+      "benchmark": "深证基准做市信用债指数",
+      "listed_on": "2025-02-06",
+      "reason": "该信用债基准没有合格代表，优先试有明确回转公告的另一产品。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20250124_611747.html", "https://static.cninfo.com.cn/finalpage/2026-06-26/1225387762.PDF"]
+    },
+    {
+      "symbol": "551900.SH",
+      "name": "招商中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "该科创债基准仍无合格代表，试具有主做市商的另一市场产品。",
+      "t0_evidence": "SSE bond ETF rule and issuer classification; listing date from SSE fund bulletin.",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/general/jjzssgg/c/c_20250717_10785666.shtml", "https://etf.sse.com.cn/fundtrends/c/10808765/files/31409f49c20a4ca6944fb4cfd387cff8.pdf"]
+    }
+  ]
+}

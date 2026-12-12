@@ -13,10 +13,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from functools import partial
 from math import ceil, floor
+from time import monotonic
 
 import pandas as pd
 import pyqtgraph as pg
+from PySide6.QtCore import Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QComboBox,
@@ -33,9 +36,10 @@ from PySide6.QtWidgets import (
 from qtrade.core.calendar import is_trading_day
 from qtrade.core.exceptions import DataError
 from qtrade.core.logging import get_logger
-from qtrade.core.time import MARKET_TZ
+from qtrade.core.time import MARKET_TZ, market_today
 from qtrade.data.loader import BAR_SOURCE_ATTR, BAR_STATUS_ATTR, get_loader
 from qtrade.data.schema import PERIOD_LABELS, normalize_symbol
+from qtrade.ui.background import LatestTask
 from qtrade.ui.data_access import recent_orders
 from qtrade.ui.widgets.candlestick import (
     DOWN_COLOR,
@@ -74,6 +78,25 @@ class _ChartData:
     trade_markers: list[dict]        # {x, price, side}
     data_status: str = "unknown"
     data_source: str = "unknown"
+
+
+@dataclass(frozen=True)
+class _ChartRequest:
+    symbol: str
+    raw_start: date
+    start: date
+    end: date
+    period: str
+    clamped: bool
+    started_at: float
+
+
+def _load_with_markers(request: _ChartRequest, ma_windows: tuple[int, ...]) -> _ChartData:
+    data = _load_chart_data(
+        request.symbol, request.start, request.end, ma_windows, period=request.period,
+    )
+    _attach_trade_markers(data, request.symbol)
+    return data
 
 
 def _load_chart_data(
@@ -166,7 +189,14 @@ def _attach_trade_markers(data: _ChartData, symbol: str) -> None:
 class KlineWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._load_task = LatestTask(self)
+        self._load_task.succeeded.connect(self._on_loaded)
+        self._load_task.failed.connect(self._on_load_error)
         self._build()
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self._load_task.cancel()
 
     def _build(self):
         from PySide6.QtWidgets import QButtonGroup
@@ -191,13 +221,13 @@ class KlineWidget(QWidget):
         form.addWidget(QLabel("起"))
         self.de_start = QDateEdit()
         self.de_start.setCalendarPopup(True)
-        self.de_start.setDate(date.today() - timedelta(days=365))
+        self.de_start.setDate(market_today() - timedelta(days=365))
         form.addWidget(self.de_start)
 
         form.addWidget(QLabel("止"))
         self.de_end = QDateEdit()
         self.de_end.setCalendarPopup(True)
-        self.de_end.setDate(date.today())
+        self.de_end.setDate(market_today())
         form.addWidget(self.de_end)
 
         form.addWidget(QLabel("均线"))
@@ -222,7 +252,7 @@ class KlineWidget(QWidget):
             btn = QPushButton(PERIOD_LABELS[code])
             btn.setCheckable(True)
             btn.setProperty("secondary", "true")
-            btn.setMaximumWidth(70)
+            btn.setFixedWidth(76)
             if code == "daily":
                 btn.setChecked(True)
             btn.clicked.connect(lambda _checked=False, c=code: self._on_period_change(c))
@@ -257,6 +287,7 @@ class KlineWidget(QWidget):
 
         # ----- 状态栏 -----
         self.lbl_status = QLabel("点[加载]开始")
+        self.lbl_status.setWordWrap(True)
         self.lbl_status.setStyleSheet("color:#888;")
         root.addWidget(self.lbl_status)
 
@@ -285,6 +316,8 @@ class KlineWidget(QWidget):
         """设置周期；供实时行情页复用 K 线控件。"""
         if period not in PERIOD_LABELS:
             raise ValueError(f"unknown period: {period}")
+        if period != self._current_period:
+            self._load_task.cancel()
         self._current_period = period
         btn = self._period_buttons.get(period)
         if btn is not None and not btn.isChecked():
@@ -311,6 +344,7 @@ class KlineWidget(QWidget):
         self.load()
 
     def load(self):
+        self._load_task.cancel()
         sym_raw = self.cmb_symbol.currentText().strip()
         try:
             symbol = normalize_symbol(sym_raw)
@@ -331,16 +365,22 @@ class KlineWidget(QWidget):
         except ValueError:
             self.lbl_status.setText("均线参数格式错，应为如 5,20,60")
             return
-
-        t0 = datetime.now()
-        try:
-            data = _load_chart_data(symbol, start, end, ma_windows, period=self._current_period)
-        except DataError as e:
-            self.lbl_status.setText(f"加载失败：{e}")
+        if any(window <= 0 for window in ma_windows):
+            self.lbl_status.setText("均线周期必须是正整数")
             return
-        _attach_trade_markers(data, symbol)
+        request = _ChartRequest(symbol, raw_start, start, end, self._current_period, clamped, monotonic())
+        self.lbl_status.setText(f"{symbol} · {PERIOD_LABELS[request.period]} | 正在加载…")
+        self._load_task.submit(request, partial(_load_with_markers, request, ma_windows))
+
+    @Slot(object, str)
+    def _on_load_error(self, request: _ChartRequest, error: str) -> None:
+        self.lbl_status.setText(f"{request.symbol} K 线加载失败：{error}")
+
+    @Slot(object, object)
+    def _on_loaded(self, request: _ChartRequest, data: _ChartData) -> None:
+        symbol, raw_start, start, end = request.symbol, request.raw_start, request.start, request.end
         self._render(symbol, data)
-        elapsed_ms = (datetime.now() - t0).total_seconds() * 1000
+        elapsed_ms = (monotonic() - request.started_at) * 1000
 
         # 比较"实际请求范围"和"实际拿到范围"，如果差距大就给提示
         first = data.dates[0]
@@ -351,7 +391,7 @@ class KlineWidget(QWidget):
         requested_days = (end - start).days
         actual_days = (last.date() - first.date()).days if hasattr(last, "date") else 0
         notes: list[str] = []
-        if clamped:
+        if request.clamped:
             notes.append(
                 f"分钟周期最多自动请求近 {MAX_MINUTE_LOOKBACK_DAYS} 天"
                 f"（已从 {raw_start} 收窄）"

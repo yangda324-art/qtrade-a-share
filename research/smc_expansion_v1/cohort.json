@@ -1,0 +1,1016 @@
+{
+  "schema": "smc_sample_expansion_v1",
+  "selection": {
+    "candidate_count": 3661,
+    "candidate_counts": {
+      "chinext": 771,
+      "sh_main": 1455,
+      "star": 68,
+      "sz_main_sme": 1367
+    },
+    "quotas": {
+      "sh_main": 40,
+      "sz_main_sme": 37,
+      "chinext": 21,
+      "star": 2
+    },
+    "selected": [
+      {
+        "code": "sh.600019",
+        "name_as_returned": "宝钢股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0db2f09d5c002468d9e8277404e4586048080a52ec30b1fa8b9e8d74567996af"
+      },
+      {
+        "code": "sh.600084",
+        "name_as_returned": "*ST尼雅",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0e060279781b719442c1049901d1ddce579677f58e537154e3fe6477e10ba89a"
+      },
+      {
+        "code": "sh.600132",
+        "name_as_returned": "重庆啤酒",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0cf088260911b2eed7b426504b0905a0179d4e7e672cc17665e7ab8bdf291201"
+      },
+      {
+        "code": "sh.600162",
+        "name_as_returned": "香江控股",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0b42450ec376bd4e5429eb5a9571fdb5c39346f456ca5c1ba2abdf923de648c1"
+      },
+      {
+        "code": "sh.600189",
+        "name_as_returned": "泉阳泉",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0e0ce6ec2636dcb82494c6dd69d1b37de2003b5a387087dce432d8e0585b843e"
+      },
+      {
+        "code": "sh.600348",
+        "name_as_returned": "华阳股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0afb0604359aac582621e7db5de72916b22f124f06cc9c48cb5fec0ada3c74b6"
+      },
+      {
+        "code": "sh.600433",
+        "name_as_returned": "冠豪高新",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "097dedec9e61a4b4e51e465a4734e1aa0fcb7f0465bf6d59daa052c3b97beaf6"
+      },
+      {
+        "code": "sh.600458",
+        "name_as_returned": "时代新材",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "09175d60e56ca1fd2cbd6bf0b46ddbc6583e241a39dc1eb52524fd32748ccc7d"
+      },
+      {
+        "code": "sh.600509",
+        "name_as_returned": "天富能源",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "09779850a61ec58a956ad702178bfcc53dffda84be5a2297db3003d914afbb87"
+      },
+      {
+        "code": "sh.600537",
+        "name_as_returned": "*ST亿晶",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0b09c746d9e68e5c233c2ff2dc7f9eca608254e1a88227a8e47f8245353747af"
+      },
+      {
+        "code": "sh.600597",
+        "name_as_returned": "光明乳业",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0e3036862dd4fe7f302856ab13a57cd9a966394107950fd6cfacbaa66bb7f65e"
+      },
+      {
+        "code": "sh.600624",
+        "name_as_returned": "ST复华",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0b79bf074363b3b9815bc8bea38b7fd50e11eb9e64d4633574c3345880ff3f3f"
+      },
+      {
+        "code": "sh.600643",
+        "name_as_returned": "爱建集团",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0c3eb396477cf3084f2d90f5db9061e4cc4f30a43a8f7a3a8bdb3c22d31073f8"
+      },
+      {
+        "code": "sh.600644",
+        "name_as_returned": "乐山电力",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0834089ae99f682caee2c8cf42ac214668f9ce1449bd4bee459040b66edfad36"
+      },
+      {
+        "code": "sh.600691",
+        "name_as_returned": "潞化科技",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0b97bccd730105367e1986842ac3dc62caad82d5d8a6e2ad6bffedb29d1fde46"
+      },
+      {
+        "code": "sh.600706",
+        "name_as_returned": "曲江文旅",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0d1ae27967f68024dc0241ba0d8391e5079ae1cff55e092108919e2d96325413"
+      },
+      {
+        "code": "sh.600751",
+        "name_as_returned": "海航科技",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0cac680cb4051d6b39dcc58bd0a169536bbdfce9ceea973d92d0dfd522dc45e9"
+      },
+      {
+        "code": "sh.600891",
+        "name_as_returned": "退市秋林",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0d88e11a066bf43fea4131b62f3ae29a5d0bc076ee9a89febe50e6d04d88d9a2"
+      },
+      {
+        "code": "sh.600984",
+        "name_as_returned": "建设机械",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0bed3a783cba67e4c67124b1d5311efb2e1d9670d7c897d85b56e507763e1d88"
+      },
+      {
+        "code": "sh.601019",
+        "name_as_returned": "山东出版",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0caa17b645c5afc181132546a4ec97cde523cafed37c79bc15d21480370a49dd"
+      },
+      {
+        "code": "sh.601028",
+        "name_as_returned": "玉龙股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0b99225df6df9c293e1ff119c1579174915ff83805017553d9d104f4557817f7"
+      },
+      {
+        "code": "sh.601236",
+        "name_as_returned": "红塔证券",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0dfc1c79526ccc793b18cbafc5574322005c69c39f5b130949c68182766d87de"
+      },
+      {
+        "code": "sh.601899",
+        "name_as_returned": "紫金矿业",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0a243aa102689d3e96a04d6f2f0cd0e6abf0de2bd0309cc9ec1f3aad958474f0"
+      },
+      {
+        "code": "sh.601958",
+        "name_as_returned": "金钼股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0ad7b061698203480114114b56520b919488d2ead04d88ebf8106cc086e9cfa9"
+      },
+      {
+        "code": "sh.603078",
+        "name_as_returned": "江化微",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0cac40507f5ee198c4e5a8c9b9e89056fa9e2a38eb64492074117349795a0f65"
+      },
+      {
+        "code": "sh.603305",
+        "name_as_returned": "旭升集团",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0e4babc0beaa3468bd0f39638da170a8229b36a3759e81931ab0737a0ac73f43"
+      },
+      {
+        "code": "sh.603351",
+        "name_as_returned": "威尔药业",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0822f88496762dcc3558482c39ef9e1c11690716a254d95ea85430adccda2ae3"
+      },
+      {
+        "code": "sh.603377",
+        "name_as_returned": "ST东时",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0c561d7cd243f81eb1e21e199f8e9f551d83b78651b8861493fac8587862fa5a"
+      },
+      {
+        "code": "sh.603389",
+        "name_as_returned": "亚振家居",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0df9e1c16f7c364cd24629d405e2c388f59859a85297b1a88350d3ddd6ab55b2"
+      },
+      {
+        "code": "sh.603535",
+        "name_as_returned": "嘉诚国际",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0bf09764e5e9d043d275d1dbb2b0b0daf980f66fcb135ab7257b12c9ee4c1c0a"
+      },
+      {
+        "code": "sh.603600",
+        "name_as_returned": "永艺股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "096c254d8ebdf7e87c5aa72d142a3b1289eeda5505b3921d63cf40980f5702bc"
+      },
+      {
+        "code": "sh.603636",
+        "name_as_returned": "南威软件",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "08b4f840024938e8f105e61da93b9d35a699852cf913d1e1ce7fbd7a79ece754"
+      },
+      {
+        "code": "sh.603661",
+        "name_as_returned": "恒林股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0a12d4b8370b6c57e279b5ad0c7a44222fe207b6ae3668307a173fef7a79c273"
+      },
+      {
+        "code": "sh.603718",
+        "name_as_returned": "*ST海利",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "08a66f2de6f654d59bcd7821d7d124eacaa862d6d04945f6deadd7f6962e3c2d"
+      },
+      {
+        "code": "sh.603767",
+        "name_as_returned": "中马传动",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0de4ba26bc9a17f390c7ba27e18bb4e40321964f35a97973e571d43c3a1fd848"
+      },
+      {
+        "code": "sh.603768",
+        "name_as_returned": "常青股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0951bcce9dd78b9a11850406e3cbc09d4c1d48da376e3ade3b008af0cde4b436"
+      },
+      {
+        "code": "sh.603809",
+        "name_as_returned": "豪能股份",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0c43eafcb9f1048e4c38e672bbc263f39e8c3a21e259d20ff56dc123264698b1"
+      },
+      {
+        "code": "sh.603897",
+        "name_as_returned": "长城科技",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0a7d2ccea7fa4b8c9666726cad0b7a44a136668d6e3e01c853d5bfad14cfb561"
+      },
+      {
+        "code": "sh.603917",
+        "name_as_returned": "合力科技",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0dc171861b4bbc1fde0807143c65b60b89172c5d4db0cd7008b64bdbe391ce9d"
+      },
+      {
+        "code": "sh.603927",
+        "name_as_returned": "中科软",
+        "trade_status": "1",
+        "stratum": "sh_main",
+        "selection_hash": "0d73830fd3b0905e71c260c4163c8172da07ba74d4d06fc3efa53be78b0e63cf"
+      },
+      {
+        "code": "sh.688028",
+        "name_as_returned": "沃尔德",
+        "trade_status": "1",
+        "stratum": "star",
+        "selection_hash": "0b0f8477eeabed0b4925467bb8425df26bc5a855cef6b429e40e0d48345f0bc3"
+      },
+      {
+        "code": "sh.688138",
+        "name_as_returned": "清溢光电",
+        "trade_status": "1",
+        "stratum": "star",
+        "selection_hash": "09313ddab395e3a15254c50b28cb17052b77debcb739d97e2b66b95a9c721a33"
+      },
+      {
+        "code": "sz.000716",
+        "name_as_returned": "黑芝麻",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06d41ebba815a694cc99b7f33ee1089fb2a6b4454f2ecb78ebf5554c016ed069"
+      },
+      {
+        "code": "sz.000725",
+        "name_as_returned": "京东方A",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0a891e6f9be0292f28e0d84996268adb4ce2e6e7054e7d9c88ad327dc7cec643"
+      },
+      {
+        "code": "sz.000726",
+        "name_as_returned": "鲁泰A",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "072d009f7611f1748b84eea0e704220fd22da36c2b2e6d68a0b63def063d7301"
+      },
+      {
+        "code": "sz.000737",
+        "name_as_returned": "北方铜业",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "099fb42bf695a5e9c48b09cf7bdd8838227b97a76628a32cf70ec7f24ea50e96"
+      },
+      {
+        "code": "sz.000756",
+        "name_as_returned": "新华制药",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06f6e6b2add885d7186d0d269e0bc0788fc15a4e46fdd82063036ffa79fcec92"
+      },
+      {
+        "code": "sz.000791",
+        "name_as_returned": "甘肃能源",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0a6c358f248f15e18322d859e9aba71139e9700a0c4ef85a749f30f4ef6f1b5c"
+      },
+      {
+        "code": "sz.000875",
+        "name_as_returned": "电投绿能",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "07bed512bc3816685b818bab88e2d6b943e1ec9acc257dfe0171a2433c28fe66"
+      },
+      {
+        "code": "sz.000975",
+        "name_as_returned": "山金国际",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0b1cd1b3022343957a1e8363ca7468619ec1224e06dff5853be60bdf826951f9"
+      },
+      {
+        "code": "sz.000976",
+        "name_as_returned": "*ST华铁",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0bed9df9b78958732b0796151830cc1883579e2adc0fb3f61599a450d3151d01"
+      },
+      {
+        "code": "sz.002010",
+        "name_as_returned": "传化智联",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06cd307e1b5e3d5150214a8365adb04fe3f287a06a550b11bd71bcb0d44c258f"
+      },
+      {
+        "code": "sz.002023",
+        "name_as_returned": "海特高新",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0735dd6f194cf921ec1a018aef85ba491492046887d6fb70a143f3df94766e73"
+      },
+      {
+        "code": "sz.002029",
+        "name_as_returned": "七匹狼",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0a3d04c19437d0c2817abe1b4bd34e069a7438e48e672518633ad55f66f23f17"
+      },
+      {
+        "code": "sz.002114",
+        "name_as_returned": "罗平锌电",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0b8a4080aed185c969df2a5181ae4d0fd112c426988fbbfa4a990bb0f1823a72"
+      },
+      {
+        "code": "sz.002124",
+        "name_as_returned": "天邦食品",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06ed7090e63c487eab747cab75b99402ffc86b4cfec2755419c3e54f596857db"
+      },
+      {
+        "code": "sz.002141",
+        "name_as_returned": "贤丰控股",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0971605e21c725ad2343be6df304920beb0d27011b3c10be9dbdb5b3ebe67c44"
+      },
+      {
+        "code": "sz.002196",
+        "name_as_returned": "方正电机",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0af061370e2ab2af8cb4ff31101648059aa988ac51b48e7da8081248c1483f47"
+      },
+      {
+        "code": "sz.002220",
+        "name_as_returned": "天宝退",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0a8bc7b148892038742eea58842d4d5ba8d379da568be028f16344a8e0268d9a"
+      },
+      {
+        "code": "sz.002269",
+        "name_as_returned": "美邦服饰",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0860875ec8b40eec6d2c6a8895e30121d993e7ea78f84bfe9127a71f3f9ff9aa"
+      },
+      {
+        "code": "sz.002271",
+        "name_as_returned": "东方雨虹",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0ac10d43776ec13802ebd1fcc663205ed6253e843574445e806e6487d558991d"
+      },
+      {
+        "code": "sz.002296",
+        "name_as_returned": "辉煌科技",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0ba5edb78cdbc8a2dc149fd18c0717c81a216c5f107f5a830334cd2e3dedbf3f"
+      },
+      {
+        "code": "sz.002316",
+        "name_as_returned": "亚联发展",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0bb729b9736420d047bada2fed8468804bd08b8610ba2b26b4b3012d0f6f7979"
+      },
+      {
+        "code": "sz.002330",
+        "name_as_returned": "得利斯",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "08a33044a4cd54f833f9fa304450e974b4b63fc7df879131051c96e9c9004ed7"
+      },
+      {
+        "code": "sz.002342",
+        "name_as_returned": "巨力索具",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "098ad67e5d324610323895d0c5898ad4f361904ecdc01db641a1bee5493be0f6"
+      },
+      {
+        "code": "sz.002377",
+        "name_as_returned": "国创高新",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "09e039083dfe05582a125462d73e32280150825f1d264f568cd6566c4baf1e70"
+      },
+      {
+        "code": "sz.002391",
+        "name_as_returned": "长青股份",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06edc1c3f394e9154ab45a6a9765c119025ea3f33538b4031c4f95065c5cd0d3"
+      },
+      {
+        "code": "sz.002426",
+        "name_as_returned": "胜利精密",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "08937ce8cfad64015315f3846d33632064107f6f1b818acf7c82cfb466131783"
+      },
+      {
+        "code": "sz.002484",
+        "name_as_returned": "江海股份",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0a45cd4a5b0fe6e665461a1743ee0deb28d9a582ebce05f155596509910ba40c"
+      },
+      {
+        "code": "sz.002515",
+        "name_as_returned": "金字火腿",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "084cf6bff9940b7e6039b577972fa769bd449631bd3f10475c46ce69017acab8"
+      },
+      {
+        "code": "sz.002519",
+        "name_as_returned": "银河电子",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0c30d7ee7b547e4d02fa1e7e6a1a4c54ac8c19ba16bf4516405fc059f039ce0c"
+      },
+      {
+        "code": "sz.002633",
+        "name_as_returned": "申科股份",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0c19d9c0de7cb37d2fa09b4a028bb164ff1e93cd974839fafa904770b0d43bef"
+      },
+      {
+        "code": "sz.002645",
+        "name_as_returned": "华宏科技",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0721626160abad437ef054344792583d46419672dec53886403c06b0a69aeefe"
+      },
+      {
+        "code": "sz.002810",
+        "name_as_returned": "山东赫达",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "072be63245cffff5166d428fc1a78612603107274dc561e58497fc659b04aa18"
+      },
+      {
+        "code": "sz.002817",
+        "name_as_returned": "黄山胶囊",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "06f61e429281a01fc063b2206ff70e0685c333b6d64a8fc1824e9c4b41063b6f"
+      },
+      {
+        "code": "sz.002824",
+        "name_as_returned": "和胜股份",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "07496e23b035d3e3ec3dbb309fb460439a986cb8813eb0fbf7a20fa9003a39a9"
+      },
+      {
+        "code": "sz.002915",
+        "name_as_returned": "中欣氟材",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "0b005eab669b9cf5ce11014a88a632cf4e2ae505a1423648b1ccc56722f4b320"
+      },
+      {
+        "code": "sz.002941",
+        "name_as_returned": "新疆交建",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "09874055682643ff60514d78bd22d3a732ed0d243402e0ce2042c2bcc8165851"
+      },
+      {
+        "code": "sz.002972",
+        "name_as_returned": "科安达",
+        "trade_status": "1",
+        "stratum": "sz_main_sme",
+        "selection_hash": "09edade44a4c2b7b8f30853e057aaef7e6aa6bee0daf44a7d3acb4c108243a23"
+      },
+      {
+        "code": "sz.300045",
+        "name_as_returned": "华力创通",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0acad41bf19f46c0b7c982aff476d3e7ae2fc4d6e53691ed3ffe3d9d27ae19a5"
+      },
+      {
+        "code": "sz.300124",
+        "name_as_returned": "汇川技术",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0a39adbae2db74071a856da5ef26f261cd2d79a1f3200c78c4a623c4c85e3d84"
+      },
+      {
+        "code": "sz.300147",
+        "name_as_returned": "*ST香雪",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0d663ae102e07b352430d85b8640f4050e053d3e8f0a8b51878c6a3bbdf62ebb"
+      },
+      {
+        "code": "sz.300176",
+        "name_as_returned": "鸿特科技",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0ecda7a781833432289b2c7ef5caa5c7e397f8a9c8ed32bf14deac8cbd157390"
+      },
+      {
+        "code": "sz.300180",
+        "name_as_returned": "华峰超纤",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0e907425d1868009555b57178f0cd5e54809ae35144ab80b77b883a19b2ec9e6"
+      },
+      {
+        "code": "sz.300276",
+        "name_as_returned": "三丰智能",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0ead5273fbed9157c1fd7cdc6bf760bf692615cab3f34bda7ab9a4e3ea3adf39"
+      },
+      {
+        "code": "sz.300281",
+        "name_as_returned": "金明精机",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0b8d693fffece6e7bcc34d6efc1b3bd745ee9532a225f705057877d5d4066e50"
+      },
+      {
+        "code": "sz.300321",
+        "name_as_returned": "同大股份",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "085c404eaf5af416fd441dbf63901696be42d82fb42053a3203a88876882ee0b"
+      },
+      {
+        "code": "sz.300332",
+        "name_as_returned": "天壕能源",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0dff4eb7f6f993f01a5c1cdceba84cbddc471eef0aa240d906da18306f67e17e"
+      },
+      {
+        "code": "sz.300345",
+        "name_as_returned": "华民股份",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0aeacf3bc37d580c30a79f4def09e78504aba9b6b202e0b5d86d0040becb7054"
+      },
+      {
+        "code": "sz.300383",
+        "name_as_returned": "光环新网",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0a5e8b582fcd0a4d0eda476f84ca45bab3e494012656a1827c8e6c57a93db8dc"
+      },
+      {
+        "code": "sz.300442",
+        "name_as_returned": "润泽科技",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0f5c0ecaf1337b8acb698590a66caa0e5df0361c2c8a994d6c574e344dd02843"
+      },
+      {
+        "code": "sz.300466",
+        "name_as_returned": "赛摩智能",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0875cdf3cbebc2495269c27474a3266e00ca1a7cb72ca3ce9706f8f9390972da"
+      },
+      {
+        "code": "sz.300555",
+        "name_as_returned": "ST路通",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0eeaa1c1453f5e25a7aa19c4b7e1bf3bf6dde62729193e19cb666a67a4d4be1b"
+      },
+      {
+        "code": "sz.300612",
+        "name_as_returned": "宣亚国际",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0d4e28555a63013b04d8871634718106d66185ae8e7574b7daee9b085db05767"
+      },
+      {
+        "code": "sz.300615",
+        "name_as_returned": "欣天科技",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0c5b67b6f85033fbfa71edf8ae3bd930871d45899f737b1be4aea623f5e6e820"
+      },
+      {
+        "code": "sz.300617",
+        "name_as_returned": "安靠智电",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0a8a995fa744b4a2a8539329a1e7d2d902bb530c34e69f318b4f33e3cd336bad"
+      },
+      {
+        "code": "sz.300678",
+        "name_as_returned": "中科信息",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0b0784811fc2bcc85885199a04ceb58c61a5d4748b72ecfc3aedcd8a893315ad"
+      },
+      {
+        "code": "sz.300694",
+        "name_as_returned": "蠡湖股份",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0936230eb60d0c81601b50347a624812700358111be3dc363e762cdf98968023"
+      },
+      {
+        "code": "sz.300718",
+        "name_as_returned": "长盛轴承",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0b00eae6deb28b2c023aedb984df161df73cd4a5feafd6f61cfc85aa1835c8ff"
+      },
+      {
+        "code": "sz.300807",
+        "name_as_returned": "天迈科技",
+        "trade_status": "1",
+        "stratum": "chinext",
+        "selection_hash": "0a557295aeb90f92a69159d4fbc92d5b09236d76ebd17c83751a8baf06eee5d0"
+      }
+    ]
+  },
+  "excluded_codes": [
+    "sh.600020",
+    "sh.600076",
+    "sh.600105",
+    "sh.600118",
+    "sh.600159",
+    "sh.600256",
+    "sh.600262",
+    "sh.600368",
+    "sh.600376",
+    "sh.600393",
+    "sh.600399",
+    "sh.600525",
+    "sh.600583",
+    "sh.600648",
+    "sh.600744",
+    "sh.600745",
+    "sh.600798",
+    "sh.600811",
+    "sh.600815",
+    "sh.600857",
+    "sh.600889",
+    "sh.600895",
+    "sh.600897",
+    "sh.600968",
+    "sh.600969",
+    "sh.600971",
+    "sh.601688",
+    "sh.601996",
+    "sh.603192",
+    "sh.603335",
+    "sh.603358",
+    "sh.603536",
+    "sh.603589",
+    "sh.603639",
+    "sh.603773",
+    "sh.603779",
+    "sh.603813",
+    "sh.603843",
+    "sh.603871",
+    "sh.603899",
+    "sh.688037",
+    "sh.688196",
+    "sz.000006",
+    "sz.000031",
+    "sz.000150",
+    "sz.000547",
+    "sz.000603",
+    "sz.000638",
+    "sz.000651",
+    "sz.000672",
+    "sz.000727",
+    "sz.000760",
+    "sz.000932",
+    "sz.001979",
+    "sz.002002",
+    "sz.002028",
+    "sz.002074",
+    "sz.002092",
+    "sz.002097",
+    "sz.002105",
+    "sz.002168",
+    "sz.002174",
+    "sz.002194",
+    "sz.002198",
+    "sz.002336",
+    "sz.002399",
+    "sz.002407",
+    "sz.002417",
+    "sz.002473",
+    "sz.002538",
+    "sz.002565",
+    "sz.002572",
+    "sz.002577",
+    "sz.002625",
+    "sz.002756",
+    "sz.002763",
+    "sz.002772",
+    "sz.002785",
+    "sz.002792",
+    "sz.300027",
+    "sz.300058",
+    "sz.300086",
+    "sz.300109",
+    "sz.300121",
+    "sz.300227",
+    "sz.300271",
+    "sz.300273",
+    "sz.300290",
+    "sz.300348",
+    "sz.300351",
+    "sz.300417",
+    "sz.300481",
+    "sz.300509",
+    "sz.300525",
+    "sz.300550",
+    "sz.300562",
+    "sz.300681",
+    "sz.300698",
+    "sz.300717",
+    "sz.300769"
+  ],
+  "collection_order": [
+    "sh.600458",
+    "sh.600509",
+    "sh.600644",
+    "sh.603351",
+    "sh.603600",
+    "sh.603636",
+    "sh.603718",
+    "sh.603768",
+    "sh.688138",
+    "sz.000716",
+    "sz.000756",
+    "sz.002010",
+    "sz.002124",
+    "sz.002391",
+    "sz.002645",
+    "sz.002817",
+    "sz.300124",
+    "sz.300321",
+    "sz.300466",
+    "sz.300694",
+    "sz.002810",
+    "sz.000726",
+    "sz.002023",
+    "sz.002824",
+    "sz.000875",
+    "sz.002515",
+    "sz.002269",
+    "sz.002426",
+    "sz.002330",
+    "sz.002141",
+    "sh.600433",
+    "sz.002941",
+    "sz.002342",
+    "sz.000737",
+    "sz.002377",
+    "sz.002972",
+    "sh.603661",
+    "sh.601899",
+    "sz.002029",
+    "sz.002484",
+    "sz.300807",
+    "sz.300383",
+    "sz.000791",
+    "sh.603897",
+    "sz.000725",
+    "sz.300617",
+    "sz.002220",
+    "sz.002271",
+    "sz.300045",
+    "sh.601958",
+    "sz.300345",
+    "sz.002196",
+    "sh.600348",
+    "sz.002915",
+    "sz.300718",
+    "sz.300678",
+    "sh.600537",
+    "sh.688028",
+    "sz.000975",
+    "sh.600162",
+    "sh.600624",
+    "sz.002114",
+    "sz.300281",
+    "sh.600691",
+    "sh.601028",
+    "sz.002296",
+    "sz.002316",
+    "sh.600984",
+    "sz.000976",
+    "sh.603535",
+    "sz.002633",
+    "sz.002519",
+    "sh.600643",
+    "sh.603809",
+    "sh.603377",
+    "sz.300615",
+    "sh.601019",
+    "sh.603078",
+    "sh.600751",
+    "sh.600132",
+    "sh.600706",
+    "sz.300612",
+    "sz.300147",
+    "sh.603927",
+    "sh.600891",
+    "sh.600019",
+    "sh.603917",
+    "sh.603767",
+    "sh.603389",
+    "sh.601236",
+    "sz.300332",
+    "sh.600084",
+    "sh.600189",
+    "sh.600597",
+    "sh.603305",
+    "sz.300180",
+    "sz.300276",
+    "sz.300176",
+    "sz.300555",
+    "sz.300442"
+  ],
+  "data_protocol": {
+    "schema": "research_cohort_protocol_v1",
+    "study": "short_term_reversal_v2_data_only",
+    "universe_date": "2019-12-31",
+    "start": "2020-01-01",
+    "end": "2024-12-31",
+    "sample_size": 100,
+    "seed": "qtrade-reversal-v2-20261105-fixed-cohort",
+    "selection": "proportional_largest_remainder_then_sha256_seed_colon_code",
+    "strata": [
+      "sh_main",
+      "sz_main_sme",
+      "chinext",
+      "star"
+    ],
+    "frequency": "d",
+    "adjustflag": "3",
+    "periods": {
+      "development": [
+        "2020-01-01",
+        "2022-12-31"
+      ],
+      "validation": [
+        "2023-01-01",
+        "2024-12-31"
+      ]
+    },
+    "purpose": "Data collection only; no parameter fitting, IC, returns or portfolio results in this step.",
+    "selection_policy": "Use provider historical membership and code prefixes only. Include suspended/ST names. Never replace failed, missing or delisted stocks. Exclude later IPOs by fixed-cohort design.",
+    "limitations": [
+      "Retrospectively queried vendor universe is not a certified point-in-time database; delisting coverage and revisions remain unverified.",
+      "Board-prefix strata are not sector strata; no industry-neutral or whole-market claim.",
+      "2023-2024 overlaps V1 development, so this is not a new independent out-of-sample test.",
+      "Raw prices are not total-return prices; corporate actions, terminal proceeds and executable price limits remain to be verified.",
+      "V1 plan, evidence, results and 2025 reserved test remain unchanged."
+    ],
+    "budget": {
+      "workers": 1,
+      "max_symbols": 100,
+      "max_total_rows": 150000,
+      "max_rows_per_symbol": 1500,
+      "max_universe_rows": 7000,
+      "max_response_bytes": 2097152,
+      "query_timeout_seconds": 35,
+      "attempts_per_symbol": 2,
+      "pause_seconds": 0.3,
+      "max_batch_seconds": 1200,
+      "stop_after_consecutive_failed_symbols": 3
+    }
+  },
+  "input_paths": {
+    "cohort": "research/short_term_reversal_v2/bundle_2026-11-05_retry1/cohort.json",
+    "protocol": "research/short_term_reversal_v2/bundle_2026-11-05_retry1/protocol.json",
+    "calendar": "research/short_term_reversal_v2/bundle_2026-11-05_retry1/calendar.json",
+    "universe": "research/short_term_reversal_v2/bundle_2026-11-05_retry1/universe.json.gz"
+  },
+  "input_sha256": {
+    "cohort": "818689cca816da4fb0559970e3630a588a3f65d0f3181c7d12026c2ea570ebbe",
+    "protocol": "06bea170b157624a51a716e19a5ea1e39b4c7d81c2580e95fc2a851002ba24f5",
+    "calendar": "87ec46ead1d272bdef510aa9117ef7a37d42eb714952fc295253edee3b576e9b",
+    "universe": "925d73d27129a8176e955ab25020f0b9f518ab1465d0c75af6bc3505cba9cfb5"
+  },
+  "sdk_sha256": "0bf71c6069ab5890ff3596632f9c3f8f1fbc6bfcac582c2f9d6a5c11ab2cfaf8",
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "new_symbols": 100,
+    "batch_symbols": 20,
+    "batch_rows": 30000,
+    "batch_seconds": 300,
+    "attempts_per_symbol": 2,
+    "stop_after_failed_symbols": 3,
+    "query_timeout_seconds": 35,
+    "pause_seconds": 0.3
+  },
+  "strata": [
+    "sh_main",
+    "sz_main_sme",
+    "chinext",
+    "star"
+  ],
+  "parameter_search": false,
+  "llm_calls": 0,
+  "read_2025_prices": false,
+  "ready_for_returns_or_trading": false,
+  "limitations": [
+    "retrospectively_queried_vendor_universe_not_certified_PIT",
+    "fixed_2019_cohort_excludes_later_IPOs",
+    "corporate_actions_and_terminal_recovery_not_yet_reviewed",
+    "do_not_replace_failed_missing_ST_or_delisted_members",
+    "more_stocks_do_not_guarantee_more_independent_trades"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "study": "reversal_relative_volume_v1",
+  "recorded_on": "2026-11-22",
+  "question": "在过去五个交易日均为可观测且累计下跌、并且跌幅相近的股票中，缩量组未来五个交易日的收益是否高于放量组？",
+  "directional_hypothesis": "缩量组高于放量组。此方向是待检验假设。",
+  "input": "qtrade short_term_reversal_v2 reviewed fixed cohort, 100 securities selected from the 2019-12-31 historical list, without replacing delisted names",
+  "periods": {
+    "development": ["2020-01-01", "2022-12-31"],
+    "exploratory_validation": ["2023-01-01", "2024-12-31"]
+  },
+  "reserved_test": "2025 not evaluated; no untouched independent test is claimed",
+  "signal": {
+    "price": "Five-session cumulative close economic return using archived effective cash and share entitlements, as of signal close. Require six consecutive active non-ST closes and a negative return.",
+    "volume": "Mean shares traded over t-4 through t divided by the mean over t-24 through t-5. Require all 25 observations active with positive volume. Exclude a 25-session volume window that contains an effective share-capital adjustment.",
+    "baseline": "Rank descending on the negative five-session return, with higher values assigned to deeper declines.",
+    "candidate": "Within each signal date among eligible losers, equal-weight the percentile rank of negative economic return and the percentile rank of negative relative volume. Ties use average ranks."
+  },
+  "outcome": "Gross close-to-close economic return from t to t+5. Require all six active closes, and t+5 in the same reporting period. Keep missing outcomes as missing. Price prediction label, not a trading PnL or tax model.",
+  "primary": "Each date, split eligible losers into three equal-rank bands by historical drawdown. Within each band compare low versus high relative-volume terciles with at least two stocks on each side. Require all selected outcomes and all three bands. Average band spreads equally, then dates equally. Also report the pre-signal return imbalance and all quarter / five calendar phase summaries.",
+  "secondary": "Per-date Spearman Rank IC of baseline and equal-weight candidate on the identical labelled observations, requiring at least 12 stocks. Compare paired IC only on dates with both ICs. Report all quarters and all five calendar phases; no ranking of alternatives or fitting.",
+  "judgment": "A positive validation spread and positive paired IC improvement warrant more investigation only if the direction holds across periods and most quarters. Retain all outcomes. No strategy returns, inferential p-value, or market-wide conclusion from this pilot.",
+  "network": false,
+  "live_orders": false
+}

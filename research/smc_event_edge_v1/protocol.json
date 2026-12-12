@@ -1,0 +1,113 @@
+{
+  "schema": "smc_event_edge_v1",
+  "metrics": {
+    "signal_to_entry_open": [
+      [
+        0,
+        "close"
+      ],
+      [
+        1,
+        "open"
+      ]
+    ],
+    "signal_to_entry_close": [
+      [
+        0,
+        "close"
+      ],
+      [
+        1,
+        "close"
+      ]
+    ],
+    "signal_to_sell_open": [
+      [
+        0,
+        "close"
+      ],
+      [
+        2,
+        "open"
+      ]
+    ],
+    "signal_to_day5_close": [
+      [
+        0,
+        "close"
+      ],
+      [
+        5,
+        "close"
+      ]
+    ],
+    "entry_to_same_day_close": [
+      [
+        1,
+        "open"
+      ],
+      [
+        1,
+        "close"
+      ]
+    ],
+    "entry_to_sell_open": [
+      [
+        1,
+        "open"
+      ],
+      [
+        2,
+        "open"
+      ]
+    ],
+    "entry_to_sell_close": [
+      [
+        1,
+        "open"
+      ],
+      [
+        2,
+        "close"
+      ]
+    ],
+    "entry_to_day5_close": [
+      [
+        1,
+        "open"
+      ],
+      [
+        5,
+        "close"
+      ]
+    ]
+  },
+  "primary": "entry_to_sell_open",
+  "match_count": 3,
+  "bootstrap": {
+    "seed": 20261106,
+    "blocks": 20,
+    "repeats": 500
+  },
+  "code_sha256": {
+    "src/qtrade/backtest/smc_event_edge.py": "5ad62d650e97084996c1b12d1444188b0f6752c5190c6906d0103fdfebebaec7",
+    "scripts/study_smc_event_edge.py": "e7e3b51d7d20f763ef16d90211f72285b24d2067eaa8d2e1135817fe2c678169",
+    "tests/test_smc_event_edge.py": "c2941c7af32afe1cc3c7aeadbfcdddcb0474eaa04c9adc131994ba7b398db920",
+    "research/smc_event_edge_v1/PROTOCOL.md": "e4d35f0ca49ba1280f37edd68b44584ec067072e86c9f86a344901cffd9cbb95"
+  },
+  "parent_sha256": "b92d55d6637d2b352f592c0db3eeb318cfcc1bb1fc6d74abc1b7fc231692249a",
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "max_symbols": 100,
+    "max_rows": 150000,
+    "cpu_seconds": 180,
+    "file_mib": 32
+  },
+  "strategy_changes": false,
+  "parameter_search": false,
+  "account_backtests": 0,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "independent_out_of_sample": false
+}

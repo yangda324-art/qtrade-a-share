@@ -1,0 +1,105 @@
+{
+  "schema": "smc_confirmation_v3",
+  "versions": [
+    "v2",
+    "v3"
+  ],
+  "periods": {
+    "train": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "validation": [
+      "2023-01-03",
+      "2023-12-29"
+    ],
+    "test": [
+      "2024-01-02",
+      "2024-12-31"
+    ]
+  },
+  "only_policy_change": "same_sweep_close_reclaims_prior20_low",
+  "unchanged_signal_thresholds": {
+    "minimum_observations": 120,
+    "ma_sessions": 60,
+    "ma_slope_sessions": 5,
+    "weekly_ma_weeks": 20,
+    "amount_sessions": 20,
+    "minimum_amount_cny": 100000000,
+    "sweep_sessions": 20,
+    "atr_sessions": 14,
+    "confirmation_high_sessions": 5,
+    "confirmation_deadline_sessions": 5,
+    "stop_atr_buffer": 0.5,
+    "max_gap_atr": 1.0,
+    "max_stop_fraction": 0.08,
+    "benchmark_filter": true
+  },
+  "unchanged_holding_rules": {
+    "initial_cash": 100000,
+    "risk_fraction": "0.005",
+    "capital_fraction": "0.15",
+    "prior_volume_fraction": "0.01",
+    "maximum_holding_sessions": 20,
+    "profit_r": [
+      2,
+      3
+    ],
+    "trend_exit_sessions": 60,
+    "same_bar_conflict": "stop_first",
+    "exit_retry": "next_session_open_until_filled",
+    "entry_expiry": "next_session_only",
+    "pyramiding": false,
+    "half_lot_policy": "round_down_legal_lot_skip_if_zero",
+    "signal_order": "confirmation_date_then_code",
+    "intraday_model": "daily_OHLC_not_tick_queue"
+  },
+  "adoption_rules": {
+    "evaluation_periods": [
+      "validation",
+      "test"
+    ],
+    "positive_net_return_each": true,
+    "strictly_higher_net_return_than_v2_each": true,
+    "absolute_drawdown_no_worse_than_v2_each": true,
+    "completed_trades_each_min": 5,
+    "completed_trades_combined_min": 20,
+    "unknown_valuation_disqualifies": true,
+    "numerical_tolerance": 1e-12,
+    "promotion_scope": "research_candidate_only_no_production_switch"
+  },
+  "parent_protocol_sha256": "5f31664ec37d450934faa7c34cd7de2d128df11f43b1701897144ef897c648c4",
+  "baseline_result_sha256": {
+    "research/smc_parameter_search_v1/run_01/train/d5_b50.json": "14f6768fa495bdb7fe0cd8612a95da4ff9aae11c844d5966e6ef74411e5d18a7",
+    "research/smc_parameter_search_v1/run_01/validation/d5_b50.json": "075c8070013a688c2bb7a07f35aeb35bc6b5b296562cab342a23db7b8aa9b759",
+    "research/smc_parameter_search_v1/run_01/test/d5_b50.json": "c9a152caac9aaf2dc845e05da767a0bbb4c2e148b09076e970f2b018d7ff60ea"
+  },
+  "frozen_evidence_sha256": "b92d55d6637d2b352f592c0db3eeb318cfcc1bb1fc6d74abc1b7fc231692249a",
+  "code_sha256": {
+    "src/qtrade/strategies/research_smc_v3.py": "3f465e3417028f518d0e59f0ad485712223b7b0933ff3ad84b7b790d856dc230",
+    "src/qtrade/backtest/smc_v3_comparison.py": "7191e75b746bd70f2b60b33f47725ab9abf80eaea34e226a8295299c5ffe7971",
+    "scripts/run_smc_v3_comparison.py": "8d751f41f117615171c7a1f5eb667cfa6dc8e32c2bf291895765627e4eba5b53",
+    "tests/test_research_smc_v3.py": "2d4b343f1903a3272e296b43ce5bf8b6411dfdc3776a2c95bfeb8d414902a1f4",
+    "tests/test_smc_v3_comparison.py": "dfa5af8b662dd0a3764649dcc41f6d463e2ac99b8229799fae09a63f7d3062a2",
+    "research/smc_confirmation_v3/PROTOCOL.md": "6b66ec87307f8e9e015af4b6f3b616cc307071feaef371e14892afea0e614d7c"
+  },
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "account_backtests": 6,
+    "max_symbols": 100,
+    "max_rows": 150000,
+    "peak_rss_mib": 1024,
+    "case_wall_seconds": 180,
+    "command_wall_seconds": 300,
+    "command_cpu_seconds": 180,
+    "watchdog_seconds": 0.25,
+    "max_file_mib": 32
+  },
+  "network_calls": 0,
+  "llm_calls": 0,
+  "parameter_search": false,
+  "production_switched": false,
+  "independent_out_of_sample": false,
+  "read_2025_prices": false
+}

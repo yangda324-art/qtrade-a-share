@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+from functools import partial
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -22,10 +23,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qtrade.core.time import utc_naive_to_market_time
-from qtrade.data.adapters.base import DEFAULT_REALTIME_MAX_QUOTE_AGE_SECONDS, Quote
+from qtrade.core.time import market_today, utc_naive_to_market_time
+from qtrade.data.adapters.base import (
+    DEFAULT_REALTIME_MAX_QUOTE_AGE_SECONDS,
+    Quote,
+    realtime_session_reject_reason,
+)
 from qtrade.data.loader import get_loader
 from qtrade.data.schema import PERIOD_LABELS, normalize_symbol
+from qtrade.ui.background import LatestTask
 from qtrade.ui.theme import DOWN, NEUTRAL, TEXT_MUTED, UP
 from qtrade.ui.windows.kline import KlineWidget
 
@@ -49,12 +55,20 @@ def _parse_symbols(text: str) -> list[str]:
     return [normalize_symbol(p) for p in parts]
 
 
-def _quote_status(quote: Quote) -> tuple[str, str]:
-    reason = quote.realtime_reject_reason(max_age_seconds=STALE_AGE_SECONDS)
+def _quote_status(quote: Quote, *, now: datetime | None = None) -> tuple[str, str]:
+    reason = quote.realtime_reject_reason(
+        max_age_seconds=STALE_AGE_SECONDS,
+        now=now,
+        require_trading_session=True,
+    )
     if reason == "fallback_quote":
         return ("仅展示", "#caa14a")
+    if reason == "ambiguous_quote" and realtime_session_reject_reason(now) == "outside_trading_session":
+        return ("休市", "#caa14a")
     if reason == "stale_quote":
         return ("过期", "#d04949")
+    if reason == "outside_trading_session":
+        return ("休市", "#caa14a")
     if reason is not None:
         return ("异常", "#d04949")
     return ("可模拟", "#3aa055")
@@ -64,6 +78,9 @@ class MarketWatchWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._loader = get_loader()
+        self._quote_task = LatestTask(self)
+        self._quote_task.succeeded.connect(self._on_quotes)
+        self._quote_task.failed.connect(self._on_quote_error)
         self._refreshing = False
         self._chart_symbol: str | None = None
         self._chart_period = "5min"
@@ -81,6 +98,9 @@ class MarketWatchWidget(QWidget):
     def hideEvent(self, event):
         super().hideEvent(event)
         self._timer.stop()
+        self._quote_task.cancel()
+        self._last_chart_refresh_at = None
+        self._finish_refresh()
 
     def _build(self) -> None:
         root = QVBoxLayout(self)
@@ -99,7 +119,14 @@ class MarketWatchWidget(QWidget):
         self.sp_interval.valueChanged.connect(self._restart_timer)
         topbar.addWidget(self.sp_interval)
 
-        topbar.addWidget(QLabel("K线周期"))
+        self.btn_refresh = QPushButton("刷新")
+        self.btn_refresh.clicked.connect(self.refresh)
+        topbar.addWidget(self.btn_refresh)
+        topbar.addStretch()
+        root.addLayout(topbar)
+
+        period_bar = QHBoxLayout()
+        period_bar.addWidget(QLabel("K线周期"))
         self._chart_period_group = QButtonGroup(self)
         self._chart_period_group.setExclusive(True)
         self._chart_period_buttons: dict[str, QPushButton] = {}
@@ -107,20 +134,15 @@ class MarketWatchWidget(QWidget):
             btn = QPushButton(PERIOD_LABELS[period])
             btn.setCheckable(True)
             btn.setProperty("secondary", "true")
-            btn.setMaximumWidth(62)
+            btn.setFixedWidth(76)
             if period == self._chart_period:
                 btn.setChecked(True)
             btn.clicked.connect(lambda _checked=False, p=period: self._set_chart_period(p))
             self._chart_period_group.addButton(btn)
             self._chart_period_buttons[period] = btn
-            topbar.addWidget(btn)
-
-        self.btn_refresh = QPushButton("刷新")
-        self.btn_refresh.clicked.connect(self.refresh)
-        topbar.addWidget(self.btn_refresh)
-
-        topbar.addStretch()
-        root.addLayout(topbar)
+            period_bar.addWidget(btn)
+        period_bar.addStretch()
+        root.addLayout(period_bar)
 
         splitter = QSplitter(Qt.Vertical)
 
@@ -138,13 +160,14 @@ class MarketWatchWidget(QWidget):
         self.kline_chart.set_controls_visible(False)
         self.kline_chart.set_period(self._chart_period, load=False)
         self.kline_chart.de_start.setDate(_chart_start_date(self._chart_period))
-        self.kline_chart.de_end.setDate(date.today())
+        self.kline_chart.de_end.setDate(market_today())
         self.kline_chart.lbl_status.setText("选择上方标的后加载 K 线")
         splitter.addWidget(self.kline_chart)
         splitter.setSizes([260, 620])
         root.addWidget(splitter, stretch=1)
 
         self.lbl_status = QLabel("等待行情…")
+        self.lbl_status.setWordWrap(True)
         self.lbl_status.setProperty("secondary", "true")
         root.addWidget(self.lbl_status)
 
@@ -167,48 +190,68 @@ class MarketWatchWidget(QWidget):
             self._refresh_chart_for_symbol(symbol, force=True)
 
     def refresh(self) -> None:
-        if self._refreshing:
+        if self._quote_task.busy:
+            return
+        try:
+            symbols = _parse_symbols(self.le_symbols.text())
+        except Exception as exc:
+            self.lbl_status.setText(f"标的格式错误：{exc}")
+            self.tbl.setRowCount(0)
+            return
+        if not symbols:
+            self.lbl_status.setText("请输入至少一个标的")
+            self.tbl.setRowCount(0)
             return
         self._refreshing = True
         self.btn_refresh.setEnabled(False)
-        try:
-            try:
-                symbols = _parse_symbols(self.le_symbols.text())
-            except Exception as exc:
-                self.lbl_status.setText(f"标的格式错误：{exc}")
-                self.tbl.setRowCount(0)
-                return
-            if not symbols:
-                self.lbl_status.setText("请输入至少一个标的")
-                self.tbl.setRowCount(0)
-                return
+        self.lbl_status.setText("正在获取行情…")
+        self._quote_task.submit(tuple(symbols), partial(self._loader.get_quotes, symbols))
 
+    @Slot(object, object)
+    def _on_quotes(self, symbols: tuple[str, ...], quotes: dict[str, Quote]) -> None:
+        try:
+            if tuple(_parse_symbols(self.le_symbols.text())) != symbols:
+                self.lbl_status.setText("标的已更改，等待刷新")
+                return
             selected = self._selected_symbol()
-            quotes = self._loader.get_quotes(symbols)
-            self.tbl.setRowCount(len(symbols))
             ok_count = 0
             fallback_count = 0
-            for row, sym in enumerate(symbols):
-                q = quotes.get(sym)
-                if q is None:
-                    self._set_missing_row(row, sym)
-                    continue
-                if q.is_realtime_tradeable(max_age_seconds=STALE_AGE_SECONDS):
-                    ok_count += 1
-                else:
-                    fallback_count += 1
-                self._set_quote_row(row, q)
+            # Rebuilding rows must not trigger duplicate chart requests.
+            with QSignalBlocker(self.tbl):
+                self.tbl.setRowCount(len(symbols))
+                for row, sym in enumerate(symbols):
+                    q = quotes.get(sym)
+                    if q is None:
+                        fallback_count += 1
+                        self._set_missing_row(row, sym)
+                        continue
+                    if q.is_realtime_tradeable(
+                        max_age_seconds=STALE_AGE_SECONDS,
+                        require_trading_session=True,
+                    ):
+                        ok_count += 1
+                    else:
+                        fallback_count += 1
+                    self._set_quote_row(row, q)
+                chart_symbol = selected if selected in symbols else (self._chart_symbol if self._chart_symbol in symbols else symbols[0])
+                self._select_symbol_row(chart_symbol)
             self.lbl_status.setText(
                 f"已刷新 {len(symbols)} 个标的 | 可模拟 {ok_count} | 不可实时成交 {fallback_count}"
             )
-            chart_symbol = selected if selected in symbols else (self._chart_symbol if self._chart_symbol in symbols else symbols[0])
-            self._select_symbol_row(chart_symbol)
             self._refresh_chart_for_symbol(chart_symbol)
         except Exception as exc:
             self.lbl_status.setText(f"行情刷新失败：{type(exc).__name__}: {exc}")
         finally:
-            self.btn_refresh.setEnabled(True)
-            self._refreshing = False
+            self._finish_refresh()
+
+    @Slot(object, str)
+    def _on_quote_error(self, _symbols: object, error: str) -> None:
+        self.lbl_status.setText(f"行情刷新失败：{error}")
+        self._finish_refresh()
+
+    def _finish_refresh(self) -> None:
+        self.btn_refresh.setEnabled(True)
+        self._refreshing = False
 
     def _selected_symbol(self) -> str | None:
         rows = self.tbl.selectionModel().selectedRows()
@@ -246,7 +289,7 @@ class MarketWatchWidget(QWidget):
                 symbol,
                 period=self._chart_period,
                 start=_chart_start_date(self._chart_period),
-                end=date.today(),
+                end=market_today(),
             )
         except Exception as exc:
             self.kline_chart.lbl_status.setText(f"{symbol} K 线加载失败：{type(exc).__name__}: {exc}")
@@ -280,7 +323,10 @@ class MarketWatchWidget(QWidget):
             align = Qt.AlignRight | Qt.AlignVCenter if col in {1, 2, 3, 4, 5, 6, 9} else None
             if col == 2:
                 color = pct_color
-            elif col == 7 and not quote.is_realtime_tradeable(max_age_seconds=STALE_AGE_SECONDS):
+            elif col == 7 and not quote.is_realtime_tradeable(
+                max_age_seconds=STALE_AGE_SECONDS,
+                require_trading_session=True,
+            ):
                 color = "#caa14a"
             elif col == 10:
                 color = status_color
@@ -297,5 +343,5 @@ def _item(text: str, *, color: str | None = None, align=None) -> QTableWidgetIte
 
 
 def _chart_start_date(period: str, *, today: date | None = None) -> date:
-    ref = today or date.today()
+    ref = today or market_today()
     return ref - timedelta(days=CHART_LOOKBACK_DAYS.get(period, 365))

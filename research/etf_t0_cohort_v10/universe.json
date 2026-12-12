@@ -1,0 +1,132 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v9/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "513980.SH",
+      "name": "景顺长城中证港股通科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通科技指数",
+      "listed_on": "2021-07-02",
+      "reason": "较早上市的港股通科技 ETF；同指数替代，不与已归档的科技口径混同。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-05-22/513980_20250522_WXUV.pdf"
+      ],
+      "replaces_nonadmitted": "513150.SH"
+    },
+    {
+      "symbol": "513530.SH",
+      "name": "华泰柏瑞中证港股通高股息投资 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通高股息投资指数",
+      "listed_on": "2022-04-25",
+      "reason": "尝试已上市较久的同指数产品。分红公告与二级市场停牌证据分开处理。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-18/513530_20260318_H8CD.pdf",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-06-10/513530_20260610_1X58.pdf"
+      ],
+      "replaces_nonadmitted": "513820.SH"
+    },
+    {
+      "symbol": "513690.SH",
+      "name": "博时恒生港股通红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通红利指数",
+      "listed_on": "2021-05-20",
+      "reason": "HSSCHKY 原名恒生港股通高股息率指数；2026 年 9 月名称变化保留说明。与标普低波红利及中证股息口径区分。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/announcement/listing/c/c_20210519_5467422.shtml",
+        "https://www.hsi.com.hk/zh-cn/indexes/all-indexes/index-details/?seriesCode=hsschky"
+      ]
+    },
+    {
+      "symbol": "159545.SZ",
+      "name": "易方达恒生港股通红利低波动 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通红利低波动指数",
+      "listed_on": "2024-04-15",
+      "reason": "原高股息低波动名称。与标普港股通低波红利为不同指数，可能持有重合成份。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20240410_606637.html",
+        "https://www.cninfo.com.cn/new/disclosure/stock?orgId=jjjl0000041&stockCode=159545"
+      ]
+    },
+    {
+      "symbol": "159239.SZ",
+      "name": "富国恒生港股通汽车主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通汽车主题指数",
+      "listed_on": "2025-05-28",
+      "reason": "恒生汽车口径不同于之前试采的中证港股通汽车产业；不合并质量记录。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20250523_613731.html"
+      ]
+    },
+    {
+      "symbol": "520980.SH",
+      "name": "汇添富恒生港股通中国科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通中国科技指数",
+      "listed_on": "2025-07-02",
+      "reason": "替换零成交量未通过的 513160；HSSCT 的行业要求更新同样适用。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250701_10783559.shtml",
+        "https://www.hsi.com.hk/content/dam/wpb/hsil/index/methodologies/zh_cn/hssct/IM_hssct.pdf"
+      ],
+      "replaces_nonadmitted": "513160.SH"
+    },
+    {
+      "symbol": "513140.SH",
+      "name": "华泰柏瑞中证港股通金融服务 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通金融服务指数",
+      "listed_on": "2023-01-12",
+      "reason": "原中证香港 300 金融服务指数于 2026-01-14 修订并更名；归档保留基金原始成交，研究需关注该变化。与港股通内地金融和非银金融区分。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20230111_5715038.shtml",
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-13/513140_20260113_SFNP.pdf"
+      ]
+    },
+    {
+      "symbol": "159776.SZ",
+      "name": "银华中证港股通医药卫生综合 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通医药卫生综合指数",
+      "listed_on": "2022-03-25",
+      "reason": "换用同指数历史较长的深市标的，与医疗主题和创新药分开。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://static.cninfo.com.cn/finalpage/2026-03-28/1225045665.PDF",
+        "https://www.szse.cn/disclosure/notice/t20230908_603355.html"
+      ],
+      "replaces_nonadmitted": "513700.SH"
+    }
+  ]
+}

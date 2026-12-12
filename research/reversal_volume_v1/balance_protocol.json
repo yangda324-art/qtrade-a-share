@@ -1,0 +1,9 @@
+{
+  "study": "reversal_relative_volume_balance_check",
+  "recorded_on": "2026-11-22",
+  "timing": "Specified after the first run showed pre-signal return imbalance, before calculating the tighter matches. Uses the same exploratory time periods.",
+  "purpose": "Check whether the low-minus-high spread survives closer matching on past return.",
+  "caliper": 0.0025,
+  "matching": "Retain original same-date three historical-return bands and within-band volume tercile tails. In each band, sort all low/high candidate pairs with past-return difference <=25 basis points by absolute difference, then ticker for ties. Greedily accept each pair once, using features only. Require at least one pair in each of the three bands and a complete future outcome for every paired security on a date. Equally average pairs within a band, bands within a date, and dates within a period.",
+  "report": "Report participation, mean signed and absolute past-return differences, future-return spread on both periods, and all quarter results. No tuning of caliper, independent test, or reversal of the primary hypothesis."
+}

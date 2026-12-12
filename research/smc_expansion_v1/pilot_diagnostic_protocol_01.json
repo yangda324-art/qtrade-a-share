@@ -1,0 +1,202 @@
+{
+  "schema": "smc_pilot_diagnostic_protocol_v1",
+  "purpose": "engineering_diagnostic_only",
+  "selected": [
+    "sh.600458",
+    "sh.600509",
+    "sh.600644",
+    "sh.603351",
+    "sh.603600",
+    "sh.603636",
+    "sh.603718",
+    "sh.603768",
+    "sh.688138",
+    "sz.000716",
+    "sz.000756",
+    "sz.002010",
+    "sz.002124",
+    "sz.002391",
+    "sz.002645",
+    "sz.002817",
+    "sz.300124",
+    "sz.300321",
+    "sz.300466",
+    "sz.300694"
+  ],
+  "periods": {
+    "development": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "exploratory_validation": [
+      "2023-01-03",
+      "2024-12-31"
+    ]
+  },
+  "baseline_protocol_sha256": "74d38274a3c6789215bf1185e8bc25d561c03c13058466bccfad0db4e3cca97e",
+  "signal_rules": {
+    "minimum_observations": 120,
+    "ma_sessions": 60,
+    "ma_slope_sessions": 5,
+    "weekly_ma_weeks": 20,
+    "amount_sessions": 20,
+    "minimum_amount_cny": 100000000,
+    "sweep_sessions": 20,
+    "atr_sessions": 14,
+    "confirmation_high_sessions": 5,
+    "confirmation_deadline_sessions": 5,
+    "stop_atr_buffer": 0.5,
+    "max_gap_atr": 1.0,
+    "max_stop_fraction": 0.08,
+    "benchmark_filter": true
+  },
+  "holding_rules": {
+    "initial_cash": 100000,
+    "risk_fraction": "0.005",
+    "capital_fraction": "0.15",
+    "prior_volume_fraction": "0.01",
+    "maximum_holding_sessions": 20,
+    "profit_r": [
+      2,
+      3
+    ],
+    "trend_exit_sessions": 60,
+    "same_bar_conflict": "stop_first",
+    "exit_retry": "next_session_open_until_filled",
+    "entry_expiry": "next_session_only",
+    "pyramiding": false,
+    "half_lot_policy": "round_down_legal_lot_skip_if_zero",
+    "signal_order": "confirmation_date_then_code",
+    "intraday_model": "daily_OHLC_not_tick_queue"
+  },
+  "input_sha256": {
+    "cohort.json": "612df9d9dfc83177b8e55ce0ee5d42d36d5f5bed8b6e4fd56ca5f8c678179dcc",
+    "normalization_01/manifest.json": "3de36a3494af6fee760b6a93110031070fc729b9d35ef00f30f14d60a0c007e2",
+    "actions_01/manifest.json": "19afcad006e12b470608e2ef25f0fc48706cd5d19e6640ad92ecf43cce85c03a",
+    "dividends_01/manifest.json": "e2fb423a48a4730568bb28e0406210374a1968ebd4a3260fabde8446ebbaccf1",
+    "reviewed_notices_01.json": "3be4b54189f8c2ca4f8f1b9357f54132a51c9c127871264a2607d079f43d7d9c"
+  },
+  "batch_manifest_sha256": {
+    "1": "b4f5088298b696f7fc75971635b98da63adf8193205b177ca9e62cb26cecfffd",
+    "2": "34d37d22414db89f7b58c1d601d31be7860bdfeabd5668b10b2532769815605d",
+    "3": "e91e97824ddabc646d2b21a8413cc9725b596f466c3d9255590f9bc011cac019"
+  },
+  "code_sha256": {
+    "scripts/run_smc_pilot_diagnostic.py": "12a92bbb5fad28c6fd498952affbfcee11c749d07b52b73241f1fb5f074e66f8",
+    "src/qtrade/data/research_partial_sample.py": "46649ee1806c7baa8f2dc52512bbc02b0ad05844152495d1bc8c9bf53b67b988",
+    "scripts/review_smc_expansion.py": "4c77e420faaebd821e058ec89a6a64e2096d74da3af55b29d1f5051eb6f99eda",
+    "scripts/review_research_events.py": "7d8dddb420db90b8a059d827658e0ffd48c41507277cae9aee354681caf50b79",
+    "src/qtrade/data/research_expansion_review.py": "217501205646d6b0137e61d32290f994c4fcc93fe3221526ec961030128b79b9",
+    "tests/test_smc_pilot_diagnostic.py": "46aeb8bc487fe5d012a2512d27a42e8cebca9bbbfdb0c1336c2d808e5674347c",
+    "tests/test_smc_accounting.py": "4a4ca101e450c1a96963f308e1b0fa82c3e9dfc204d0aaa5e822fd9f62338dd5",
+    "tests/test_smc_expansion_review.py": "474b2852bd91e54b7c8b81cfda5cc7bba6d3eafe4f7bfd7ffc221a124b69931d",
+    "tests/test_research_actions.py": "d3d8183c7834d960a472d78ecffc3b04772379705e168806967943150cd36ec6"
+  },
+  "coverage": {
+    "planned_additional": 100,
+    "received_raw_responses": 55,
+    "missing_count": 45,
+    "missing_codes": [
+      "sz.002271",
+      "sz.002196",
+      "sh.688028",
+      "sz.000975",
+      "sh.600162",
+      "sh.600624",
+      "sz.002114",
+      "sz.300281",
+      "sh.600691",
+      "sh.601028",
+      "sz.002296",
+      "sz.002316",
+      "sh.600984",
+      "sz.000976",
+      "sh.603535",
+      "sz.002633",
+      "sz.002519",
+      "sh.600643",
+      "sh.603809",
+      "sh.603377",
+      "sz.300615",
+      "sh.601019",
+      "sh.603078",
+      "sh.600751",
+      "sh.600132",
+      "sh.600706",
+      "sz.300612",
+      "sz.300147",
+      "sh.603927",
+      "sh.600891",
+      "sh.600019",
+      "sh.603917",
+      "sh.603767",
+      "sh.603389",
+      "sh.601236",
+      "sz.300332",
+      "sh.600084",
+      "sh.600189",
+      "sh.600597",
+      "sh.603305",
+      "sz.300180",
+      "sz.300276",
+      "sz.300176",
+      "sz.300555",
+      "sz.300442"
+    ],
+    "strata": [
+      {
+        "stratum": "sh_main",
+        "planned": 40,
+        "received": 15,
+        "missing": 25,
+        "planned_weight": 0.4,
+        "received_weight": 0.2727272727272727
+      },
+      {
+        "stratum": "sz_main_sme",
+        "planned": 37,
+        "received": 28,
+        "missing": 9,
+        "planned_weight": 0.37,
+        "received_weight": 0.509090909090909
+      },
+      {
+        "stratum": "chinext",
+        "planned": 21,
+        "received": 11,
+        "missing": 10,
+        "planned_weight": 0.21,
+        "received_weight": 0.2
+      },
+      {
+        "stratum": "star",
+        "planned": 2,
+        "received": 1,
+        "missing": 1,
+        "planned_weight": 0.02,
+        "received_weight": 0.01818181818181818
+      }
+    ],
+    "missing_return_effect": null,
+    "missing_returns_assumed_zero": false,
+    "raw_availability_is_not_backtest_approval": true,
+    "complete_cohort_inference_allowed": false,
+    "decision": "defer_downloads_continue_fixed_pilot_engineering_only"
+  },
+  "selection": "entire_preselected_batch_01_not_all_successfully_downloaded_names",
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "max_symbols": 20,
+    "max_rows": 30000,
+    "cpu_seconds": 120,
+    "file_mib": 16
+  },
+  "complete_cohort_inference_allowed": false,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "parameter_search": false,
+  "read_2025_prices": false,
+  "event_timing_assumption": "vendor_timing_with_disclosed_partial_primary_spotcheck",
+  "certified_point_in_time": false
+}

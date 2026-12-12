@@ -1,0 +1,128 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v7/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "仅沪深场内日内回转 ETF。不改变样本区间、数据源和口径。同指数只保留一只实际通过验收的产品。",
+    "替代品对应之前未入库的同一基准。网络缺段与已确认的数值问题分开记录。",
+    "公开公告不构成完整停牌日历；不把仅暂停申赎或条件性预告当作已停牌。"
+  ],
+  "rule_sources": {
+    "SSE_bond_and_cross_border": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "159981.SZ",
+      "name": "建信能源化工期货 ETF",
+      "group": "commodity",
+      "benchmark": "易盛郑商所能源化工指数 A",
+      "listed_on": "2020-01-17",
+      "reason": "早期归档前仅一段传输失败，已见分段无数值异常；本轮重新验证全部 213 日。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20200114_573374.html"
+      ]
+    },
+    {
+      "symbol": "159131.SZ",
+      "name": "华宝港股通信息技术 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通信息技术综合指数",
+      "listed_on": "2025-11-13",
+      "reason": "补港股信息技术细分指数，不与已归档科技和互联网基准合并。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20251110_617142.html"
+      ]
+    },
+    {
+      "symbol": "159245.SZ",
+      "name": "富国国证港股通消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "国证港股通消费主题指数",
+      "listed_on": "2025-06-19",
+      "reason": "试采同指数替代，只在验收通过时占用一个基准。",
+      "t0_evidence": "SZSE listing notice",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/t20250616_614096.html"
+      ],
+      "replaces_nonadmitted": "159285.SZ"
+    },
+    {
+      "symbol": "520510.SH",
+      "name": "华夏港股通医疗主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通医疗主题指数",
+      "listed_on": "2025-08-07",
+      "reason": "补医疗主题，区别原有恒生医疗保健和创新药。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250806_10787736.shtml"
+      ]
+    },
+    {
+      "symbol": "520780.SH",
+      "name": "华宝港股通汽车产业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通汽车产业主题指数",
+      "listed_on": "2025-12-29",
+      "reason": "试采港股汽车同指数替代，2025 年已上市。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://etf.sse.com.cn/disclosure/ssenotice/c/c_20251226_10803042.shtml"
+      ],
+      "replaces_nonadmitted": "520600.SH"
+    },
+    {
+      "symbol": "513160.SH",
+      "name": "银华恒生港股通中国科技 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通中国科技指数",
+      "listed_on": "2022-02-09",
+      "reason": "基准 HSSCT 区别于恒生港股通科技主题；指数公司在 2026 年 6 月更新了行业要求，保留该说明。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-02-13/513160_20260213_U4HE.pdf",
+        "https://www.hsi.com.hk/content/dam/wpb/hsil/index/methodologies/zh_cn/hssct/IM_hssct.pdf"
+      ]
+    },
+    {
+      "symbol": "159329.SZ",
+      "name": "南方东英沙特阿拉伯 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "富时沙特阿拉伯指数",
+      "listed_on": "2024-07-16",
+      "reason": "补沙特市场；替代本轮已判定未通过的 520830。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": [
+        "https://disc.static.szse.cn/disc/disk03/finalpage/2025-08-30/3b7dd223-0abd-4b59-b63a-87a48c4c21ae.PDF",
+        "https://www.szse.cn/disclosure/notice/t20240619_607734.html"
+      ],
+      "replaces_nonadmitted": "520830.SH"
+    },
+    {
+      "symbol": "511200.SH",
+      "name": "华夏上证做市公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "上证基准做市公司债指数",
+      "listed_on": "2025-02-07",
+      "reason": "试采沪市做市公司债的另一只产品，债券仍单列。",
+      "t0_evidence": "SSE listing notice",
+      "sources": [
+        "https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250206_10770816.shtml"
+      ],
+      "replaces_nonadmitted": "511190.SH"
+    }
+  ]
+}

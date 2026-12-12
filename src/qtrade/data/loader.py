@@ -10,19 +10,30 @@
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from functools import lru_cache
+from math import isfinite
 
 import pandas as pd
 
+from qtrade.core.calendar import is_trading_day
 from qtrade.core.exceptions import DataError
 from qtrade.core.logging import get_logger
+from qtrade.core.time import MARKET_TZ, utc_naive_to_market_time, utcnow
 from qtrade.data import cache as bar_cache
 from qtrade.data.adapters import (
     AkshareAdapter,
     DataAdapter,
     EastMoneyKlineAdapter,
     EastMoneyQuoteAdapter,
+    TencentAdapter,
+)
+from qtrade.data.adapters.base import (
+    CACHE_QUOTE_SOURCE,
+    QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
+    QUOTE_STALE_SOURCE_TIMESTAMP_FUTURE,
+    QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    Quote,
 )
 from qtrade.data.schema import AdjustMode, NewsItem, normalize_symbol
 
@@ -32,6 +43,12 @@ _QUOTE_FAILURE_COOLDOWN = timedelta(seconds=60)
 BAR_STATUS_ATTR = "qtrade_bar_status"
 BAR_SOURCE_ATTR = "qtrade_bar_source"
 BAR_WARNING_ATTR = "qtrade_bar_warning"
+_INTRADAY_FIRST_BAR_TIME = {
+    "5min": time(9, 35),
+    "15min": time(9, 45),
+    "30min": time(10, 0),
+    "60min": time(10, 30),
+}
 
 log = get_logger(__name__)
 
@@ -51,7 +68,12 @@ class DataLoader:
         """默认 adapter 链：akshare 优先；如有 TUSHARE_TOKEN 自动加 tushare 作为备援。"""
         from qtrade.core.config import get_settings
         from qtrade.data.adapters import TushareAdapter
-        out: list[DataAdapter] = [AkshareAdapter(), EastMoneyKlineAdapter(), EastMoneyQuoteAdapter()]
+        out: list[DataAdapter] = [
+            AkshareAdapter(),
+            EastMoneyKlineAdapter(),
+            EastMoneyQuoteAdapter(),
+            TencentAdapter(),
+        ]
         if TushareAdapter is not None and get_settings().tushare_token:
             try:
                 out.append(TushareAdapter())
@@ -206,6 +228,70 @@ class DataLoader:
 
         return _mark_bars(cached, status="cache_hit", source="local_cache")
 
+    def refresh_daily_close(
+        self,
+        symbol: str,
+        *,
+        trade_date: date,
+        start: date | None = None,
+        adjust: AdjustMode = "qfq",
+    ) -> str:
+        """盘后刷新并固化单个标的的当日收盘 K 线。
+
+        复权日线必须来自相同复权口径的历史接口；原始报价只可补充不复权日线。
+        这里归档的是收盘后的历史数据，不能作为实时成交价。
+        """
+        sym = normalize_symbol(symbol)
+        market_now = utc_naive_to_market_time(utcnow())
+        if not is_trading_day(trade_date) or market_now < datetime.combine(trade_date, time(15, 0)):
+            raise DataError(f"daily close refresh unavailable for {sym} {trade_date}: market has not closed")
+        history_start = start or trade_date - timedelta(days=180)
+        errors: list[str] = []
+        refreshed = pd.DataFrame()
+        history_source: str | None = None
+
+        try:
+            refreshed = self.get_daily_bars(
+                sym,
+                start=history_start,
+                end=trade_date,
+                adjust=adjust,
+                force_refresh=True,
+            )
+            history_source = str(refreshed.attrs.get(BAR_SOURCE_ATTR) or "unknown")
+        except DataError as exc:
+            errors.append(f"daily_bars: {exc}")
+
+        quote = None
+        if adjust == "none":
+            try:
+                quote = self.get_quotes([sym]).get(sym)
+            except Exception as exc:
+                errors.append(f"closing_quote: {exc}")
+
+        if quote is not None and quote.symbol == sym and _is_valid_closing_quote(quote, trade_date=trade_date):
+            final_bar = pd.DataFrame([{
+                "date": pd.Timestamp(trade_date),
+                "open": float(quote.open),
+                "high": float(quote.high),
+                "low": float(quote.low),
+                "close": float(quote.price),
+                "volume": float(quote.volume),
+                "amount": float(quote.amount),
+                "symbol": sym,
+                "adjust": adjust,
+            }])
+            bar_cache.save_bars(final_bar, sym, adjust=adjust, period="daily")
+            return f"closing_quote:{quote.source}"
+
+        if not refreshed.empty and refreshed.attrs.get(BAR_STATUS_ATTR) == "refreshed":
+            last_date = pd.to_datetime(refreshed["date"], errors="coerce").max()
+            if pd.notna(last_date) and last_date.date() == trade_date:
+                return f"daily_bars:{history_source or 'unknown'}"
+
+        detail = "; ".join(errors) if errors else "no final same-day bar or closing quote"
+        raise DataError(f"daily close refresh unavailable for {sym} {trade_date}: {detail}")
+
     def _resample_and_cache_15min_from_5min(
         self, symbol: str, start: date, end: date, adjust: AdjustMode
     ) -> pd.DataFrame:
@@ -235,6 +321,17 @@ class DataLoader:
                 if df.empty:
                     log.warning("{} returned empty | symbol={} period={}", adapter.name, symbol, period)
                     continue
+                last_bar = pd.to_datetime(df["date"], errors="coerce").max()
+                if pd.notna(last_bar) and intraday_bars_missing_today(
+                    period,
+                    end=end,
+                    last=last_bar.to_pydatetime(),
+                ):
+                    message = f"{adapter.name} returned {period} bars without current trading day"
+                    last_err = DataError(message)
+                    errors.append(message)
+                    log.warning("{} | symbol={}", message, symbol)
+                    continue
                 bar_cache.save_bars(df, symbol, adjust, period=period)
                 log.info(
                     "fetched {} rows | symbol={} period={} source={}",
@@ -260,9 +357,12 @@ class DataLoader:
         2) 本地最新日线收盘价拼一个 Quote（盘外/网络异常时合理）
         """
         normalized = [normalize_symbol(s) for s in symbols]
+        requested = set(normalized)
         now = datetime.now()
         out: dict = {}
-        missing = set(normalized)
+        display_candidates: dict[str, Quote] = {}
+        adapter_failures: list[tuple[str, str]] = []
+        missing = set(requested)
         for adapter in self.adapters:
             if not missing:
                 break
@@ -277,16 +377,27 @@ class DataLoader:
                     for sym, quote in quotes.items():
                         full = normalize_symbol(sym)
                         if full in missing:
+                            if quote.stale_reason or quote.is_cache_fallback:
+                                current = display_candidates.get(full)
+                                if current is None or _quote_display_rank(quote) > _quote_display_rank(current):
+                                    display_candidates[full] = quote
+                                continue
                             out[full] = quote
                             missing.discard(full)
             except Exception as e:
                 self._quote_cooldowns[adapter.name] = now + _QUOTE_FAILURE_COOLDOWN
-                log.warning(
-                    "{} quote fetch failed; using fallback quotes for {}s: {}",
+                adapter_failures.append((adapter.name, str(e)))
+                log.debug(
+                    "{} quote fetch failed; cooldown {}s: {}",
                     adapter.name,
                     int(_QUOTE_FAILURE_COOLDOWN.total_seconds()),
                     e,
                 )
+
+        # 没有拿到可用于实时模拟的报价时，返回可追溯性最好的快照供 UI 展示。
+        for sym in sorted(missing & display_candidates.keys()):
+            out[sym] = display_candidates[sym]
+            missing.discard(sym)
 
         # ---- fallback：本地缓存最新一根 K 线 ----
         for sym in sorted(missing):
@@ -295,7 +406,6 @@ class DataLoader:
                 continue
             last = df.iloc[-1]
             from qtrade.core.time import utcnow
-            from qtrade.data.adapters.base import CACHE_QUOTE_SOURCE, Quote
             close = float(last["close"])
             now_ts = utcnow()
             out[sym] = Quote(
@@ -312,7 +422,57 @@ class DataLoader:
             fallback_count = sum(1 for q in out.values() if q.source == "cache_daily_close")
             if fallback_count:
                 log.debug("using cached daily-close as fallback quotes for {} symbols", fallback_count)
+        self._log_quote_adapter_failures(
+            adapter_failures,
+            requested=requested,
+            quotes=out,
+        )
         return out
+
+    @staticmethod
+    def _log_quote_adapter_failures(
+        failures: list[tuple[str, str]],
+        *,
+        requested: set[str],
+        quotes: dict[str, Quote],
+    ) -> None:
+        if not failures:
+            return
+
+        failed_names = ",".join(name for name, _ in failures)
+        direct_quotes = {
+            symbol: quote
+            for symbol, quote in quotes.items()
+            if not quote.is_cache_fallback and quote.stale_reason is None
+        }
+        direct_sources = ",".join(
+            sorted({quote.source for quote in direct_quotes.values()})
+        ) or "-"
+        cooldown_seconds = int(_QUOTE_FAILURE_COOLDOWN.total_seconds())
+        if requested and requested.issubset(direct_quotes):
+            log.info(
+                "quote adapters unavailable; remaining sources returned direct quotes | "
+                "failed={} | sources={} | cooldown={}s",
+                failed_names,
+                direct_sources,
+                cooldown_seconds,
+            )
+            return
+
+        degraded_count = len(set(quotes) - set(direct_quotes))
+        missing_count = len(requested - set(quotes))
+        error_text = " | ".join(f"{name}: {error}" for name, error in failures)
+        log.warning(
+            "quote adapter failures degraded quote coverage | failed={} | "
+            "direct={}/{} | display_or_cache={} | missing={} | cooldown={}s | errors={}",
+            failed_names,
+            len(direct_quotes),
+            len(requested),
+            degraded_count,
+            missing_count,
+            cooldown_seconds,
+            error_text,
+        )
 
     # ---------------- 新闻 ----------------
 
@@ -333,6 +493,40 @@ class DataLoader:
         if df.empty:
             return None
         return float(df.iloc[-1]["close"])
+
+
+def _quote_display_rank(quote: Quote) -> int:
+    """所有报价都不可交易时，优先展示带真实源时间戳的快照。"""
+    if quote.source == CACHE_QUOTE_SOURCE:
+        return 0
+    if quote.stale_reason == QUOTE_STALE_MISSING_SOURCE_TIMESTAMP:
+        return 1
+    if quote.stale_reason in {
+        QUOTE_STALE_SOURCE_TIMESTAMP_FUTURE,
+        QUOTE_STALE_SOURCE_TIMESTAMP_OLD,
+    }:
+        return 2
+    return 1
+
+
+def intraday_bars_missing_today(
+    period: str,
+    *,
+    end: date,
+    last: datetime,
+    now: datetime | None = None,
+) -> bool:
+    """交易日首根周期完成后，分钟数据是否仍未包含市场今日数据。"""
+    first_bar_time = _INTRADAY_FIRST_BAR_TIME.get(period)
+    if first_bar_time is None:
+        return False
+    local_now = now or datetime.now(MARKET_TZ).replace(tzinfo=None)
+    today = local_now.date()
+    if end < today or last.date() >= today:
+        return False
+    if not is_trading_day(today):
+        return False
+    return local_now.time() >= first_bar_time
 
 
 def _resample_minute_bars(
@@ -380,6 +574,24 @@ def _mark_bars(
     else:
         df.attrs.pop(BAR_WARNING_ATTR, None)
     return df
+
+
+def _is_valid_closing_quote(quote: Quote, *, trade_date: date) -> bool:
+    if quote.is_cache_fallback or quote.price <= 0:
+        return False
+    if quote.stale_reason not in {None, QUOTE_STALE_SOURCE_TIMESTAMP_OLD}:
+        return False
+    source_time = utc_naive_to_market_time(quote.ts)
+    if source_time is None or source_time.date() != trade_date or source_time.time() < time(15, 0):
+        return False
+    if source_time > utc_naive_to_market_time(utcnow()):
+        return False
+    prices = [float(quote.open), float(quote.high), float(quote.low), float(quote.price)]
+    if any(not isfinite(value) or value <= 0 for value in prices):
+        return False
+    if any(not isfinite(value) or value < 0 for value in (quote.volume, quote.amount)):
+        return False
+    return quote.high >= max(quote.open, quote.price) and quote.low <= min(quote.open, quote.price)
 
 
 @lru_cache(maxsize=1)

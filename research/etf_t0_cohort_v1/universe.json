@@ -1,0 +1,109 @@
+{
+  "schema": "etf_t0_research_universe_v1",
+  "selection": "仅为数据试采，先选底层资产，再定每类的品种。2026-01-05 前已上市、竞价买入后支持当日卖出，每个底层指数只选一只。不依回测结果筛选，不补位。不同指数仍可能有共同成分和相关走势。",
+  "existing_not_recollected": ["518880.SH", "513130.SH"],
+  "exchange_calendar_sources": {
+    "SH": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+    "SZ": "https://www.szse.cn/disclosure/notice/general/t20251222_618087.html"
+  },
+  "round_trip_rule_sources": {
+    "SH_legacy": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml",
+    "SH_current": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+    "SH_cross_border": "https://edu.sse.com.cn/etfgame/gametopic/c/4940398.shtml",
+    "SZ_commodity": "https://investor.szse.cn/knowledge/fund/trade/t20190306_565341.html",
+    "SZ_current": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "510900.SH", "name": "易方达恒生中国企业 ETF", "group": "港股",
+      "benchmark": "恒生中国企业指数", "listed_on": "2012-10-22",
+      "reason": "补一个港股中国大盘基准，与已有恒生科技的行业集中度不同。",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-12-31/510900_20251231_819N.pdf", "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988816.shtml"]
+    },
+    {
+      "symbol": "159985.SZ", "name": "华夏饲料豆粕期货 ETF", "group": "商品期货",
+      "benchmark": "大商所豆粕期货价格指数", "listed_on": "2019-12-05",
+      "reason": "农产品期货样本，与黄金及股指的驱动不同。",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20191202_572313.html", "https://m.chinaamc.com/activity/159985/index.html"]
+    },
+    {
+      "symbol": "511380.SH", "name": "博时可转债 ETF", "group": "债券",
+      "benchmark": "中证可转债及可交换债券指数", "listed_on": "2020-04-07",
+      "reason": "覆盖同时有债性和股性的转债，不用普通股 ETF 代替。",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2020-04-07/1207460850.PDF", "https://pujiang.sse.com.cn/ListedCompany/learning/learning2/c/5728926.pdf"]
+    },
+    {
+      "symbol": "513520.SH", "name": "华夏野村日经225 ETF", "group": "日本股票",
+      "benchmark": "日经225指数", "listed_on": "2019-06-25",
+      "reason": "补日本大盘敞口，底层市场有与沪市重叠的日间交易时间。",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-05-30/513520_20250530_EMWC.pdf", "https://edu.sse.com.cn/etfgame/gametopic/c/4940398.shtml"]
+    },
+    {
+      "symbol": "513060.SH", "name": "博时恒生医疗保健 ETF", "group": "港股",
+      "benchmark": "恒生医疗保健指数", "listed_on": "2021-03-29",
+      "reason": "同为港股交易时段，增加医疗行业对照。",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-03-31/513060_20260331_TQQY.pdf", "https://edu.sse.com.cn/etfgame/gametopic/c/4940398.shtml"]
+    },
+    {
+      "symbol": "159980.SZ", "name": "大成有色金属期货 ETF", "group": "商品期货",
+      "benchmark": "上期所有色金属期货价格指数", "listed_on": "2019-12-24",
+      "reason": "覆盖工业金属期货，不与已有的黄金现货基金重复。",
+      "sources": ["https://www.szse.cn/www/disclosure/notice/fund/t20191219_572701.html", "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-07/055d493f-13f0-4966-a677-04d087acf563.PDF"]
+    },
+    {
+      "symbol": "511090.SH", "name": "鹏扬30年国债 ETF", "group": "债券",
+      "benchmark": "中债-30年期国债指数", "listed_on": "2023-06-13",
+      "reason": "以长久期利率债作为不同于股票和转债的对照。",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20230612_5722454.shtml"]
+    },
+    {
+      "symbol": "513500.SH", "name": "博时标普500 ETF", "group": "美国股票",
+      "benchmark": "标普500指数", "listed_on": "2014-01-15",
+      "reason": "美国大盘基准；保留已公告的停牌作为数据检查案例，不把它算作完整交易时段。",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-06-26/513500_20260626_PDT5.pdf", "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988816.shtml"],
+      "known_trading_halts": [{"date": "2026-11-12", "time_shanghai": "09:30-10:30", "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-12/513500_20261112_RR3I.pdf"}]
+    },
+    {
+      "symbol": "513030.SH", "name": "华安德国 DAX ETF", "group": "欧洲股票",
+      "benchmark": "德国 DAX 指数", "listed_on": "2014-09-05",
+      "reason": "德国大盘样本，用于与其他股市地区做对照。",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-03-21/513030_20250321_IPDE.pdf", "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988816.shtml"]
+    },
+    {
+      "symbol": "159981.SZ", "name": "建信能源化工期货 ETF", "group": "商品期货",
+      "benchmark": "易盛郑商所能源化工指数 A", "listed_on": "2020-01-17",
+      "reason": "补能源化工期货，与农产品、工业金属分别观察。",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20200114_573374.html"]
+    },
+    {
+      "symbol": "513630.SH", "name": "摩根港股通低波红利 ETF", "group": "港股",
+      "benchmark": "标普港股通低波红利指数", "listed_on": "2023-12-08",
+      "reason": "补红利低波风格，不把港股样本全压在科技或单一行业。",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20231207_5733156.shtml"]
+    },
+    {
+      "symbol": "511360.SH", "name": "海富通短融 ETF", "group": "债券",
+      "benchmark": "中证短融指数", "listed_on": "2020-09-25",
+      "reason": "短期信用债对照，观察低波动资产的数据特征。",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200924_5224478.shtml"]
+    },
+    {
+      "symbol": "513290.SH", "name": "汇添富纳斯达克生物科技 ETF", "group": "美国股票",
+      "benchmark": "纳斯达克生物科技指数", "listed_on": "2022-08-29",
+      "reason": "美股行业对照，避免再用一个与标普大盘高度重叠的宽基填数。",
+      "sources": ["https://www.99fund.com/main/a/20220829/12760379.shtml", "https://www.99fund.com/main/products/pofund/513290/fundinfo.shtml", "https://pdf.dfcfw.com/pdf/H2_AN202208291577765871_1.pdf"]
+    },
+    {
+      "symbol": "513080.SH", "name": "华安法国 CAC40 ETF", "group": "欧洲股票",
+      "benchmark": "法国 CAC40 指数", "listed_on": "2020-06-12",
+      "reason": "同属欧洲但成分不同，便于区分地区共同走势与具体市场表现。",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20200611_5123627.shtml"]
+    },
+    {
+      "symbol": "513730.SH", "name": "华泰柏瑞泛东南亚科技 ETF", "group": "泛东南亚股票",
+      "benchmark": "iEdge Southeast Asia+ TECH Index", "listed_on": "2023-12-01",
+      "reason": "补泛东南亚股票暴露，不重复已有恒生科技指数。",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20231130_5731771.shtml", "https://english.sse.com.cn/access/etf/"]
+    }
+  ]
+}

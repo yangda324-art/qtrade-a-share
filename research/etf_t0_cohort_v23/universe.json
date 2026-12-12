@@ -1,0 +1,37 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v22/universe.json",
+  "selection": [
+    "Resolve similar fund names by exact index identifier, not by sector name.",
+    "Duplicate accepted benchmarks are not selected; related benchmarks may still be highly correlated."
+  ],
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159316.SZ",
+      "name": "\u6613\u65b9\u8fbe\u6052\u751f\u6e2f\u80a1\u901a\u521b\u65b0\u836f ETF",
+      "group": "cross_border_equity",
+      "benchmark": "\u6052\u751f\u6e2f\u80a1\u901a\u521b\u65b0\u836f\u6307\u6570",
+      "benchmark_code": "HSSCID",
+      "listed_on": "2025-03-26",
+      "reason": "HSSCID is distinct from 520880.SH's HSSCPB and 520500.SH's HSIDI. Both admitted funds are related sector exposures, not duplicate benchmarks. The 2026 subscription/redemption notice is not a secondary-market halt.",
+      "t0_evidence": "SZSE listing notice; competitive secondary-market same-day turnaround",
+      "sources": [
+        "https://www.szse.cn/disclosure/notice/fund/t20250321_612410.html",
+        "https://static.cninfo.com.cn/finalpage/2026-03-31/1225058428.PDF",
+        "https://www.hsi.com.hk/content/dam/wpb/hsil/zh_cn/research_paper/content/20240614T000000.pdf",
+        "https://static.cninfo.com.cn/finalpage/2026-10-14/1225602967.PDF"
+      ]
+    }
+  ]
+}

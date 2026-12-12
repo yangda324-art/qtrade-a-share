@@ -1,0 +1,49 @@
+{
+  "schema": "smc_entry_quality_protocol_v1",
+  "periods": {
+    "development": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "exploratory_validation": [
+      "2023-01-03",
+      "2024-12-31"
+    ]
+  },
+  "baseline_sha256": {
+    "run_01/protocol.json": "6f55c31cafcbc92220a70a090154af1f786dd44e1a850562cc015a0fbf12a9a6",
+    "run_01/event_audit.json": "f98f110bb69655c6b6e9824a83bb46a7a8542a79bb8b31caab27d4e933274199",
+    "run_01/v2/signals.json": "4a73be3ed47641463c7d162c347519bb7f9dceb68b69712e447a4c9c4bd063cc",
+    "run_01/v2/development.json": "118e2e8e9157b019d075f532ac9a27d1dc4b962e0380427a4241022a30d9307f",
+    "run_01/v2/exploratory_validation.json": "ebbe24145dde65d15638ce766242748f80935874051584870ad52744577a7f9a",
+    "trade_review_01/development.json": "ca8d16910ed01b9215104d7a7cbfd375ab4f2560be5658dbcd0516d4b0ffa431",
+    "trade_review_01/exploratory_validation.json": "70413ced4f3b7e02962af8b788a840cca301ea668e73c0239d82516258d07d53"
+  },
+  "source_sha256": {
+    "scripts/study_smc_entry_quality.py": "58048981bd377472a0f8e31b935a0a055fcaa8bdc64c4bd030ab4c9c891ed08f",
+    "src/qtrade/backtest/smc_entry_quality.py": "f1cec5e94c1545a3fc562f2d9408955d3484a508b0dc588ceebd4cd3ecb31fc3",
+    "src/qtrade/backtest/smc_continuation.py": "d1e919a060d839953a858c3173fcb049d68b7700adefd3128fed05817ad0e0e3",
+    "research/smc_entry_quality_v1/PROTOCOL.md": "e72666c58f47dfb8502e8a6082a37e068abbd33415d4e696eb96972975d38560",
+    "tests/test_smc_entry_quality.py": "f630004a72f357c3c9bd7826705ad258786572d8d6cfa2523b712708ef1cae59",
+    "tests/test_smc_trade_review.py": "3287ecb03350c7cd1087e64129f4a4838019a9fc7270017ef3ccc3defbf9ea16",
+    "tests/test_research_smc_v2.py": "b82317359bb7b7e5d960732ae05faec7af138477354d70536dd11ace707e137d",
+    "tests/test_smc_continuation.py": "feb015889cacd991780a05cd4581839e61cd180651430ad1d4b1a27f76f5d1b2"
+  },
+  "scope": "all_41_archived_V2_signals_original_100_stocks_original_fills",
+  "prefix_checks": "one_per_signal_original_scanner_only_historical_prefix",
+  "primary": "closed_loss_close_below_1r_before_first_sale",
+  "account_backtests": 0,
+  "parameter_search": false,
+  "llm_calls": 0,
+  "network_calls": 0,
+  "live_orders": 0,
+  "read_2025_prices": false,
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "cpu_seconds": 120,
+    "file_mib": 16,
+    "max_symbols": 100,
+    "max_rows": 150000
+  }
+}

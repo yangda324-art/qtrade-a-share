@@ -1,0 +1,52 @@
+{
+  "schema": "smc_continuation_protocol_v1",
+  "periods": {
+    "development": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "exploratory_validation": [
+      "2023-01-03",
+      "2024-12-31"
+    ]
+  },
+  "original_protocol_sha256": "6f55c31cafcbc92220a70a090154af1f786dd44e1a850562cc015a0fbf12a9a6",
+  "baseline_sha256": {
+    "summary.json": "1d3b4605d9ff66038e2db0081ccfce5c1051523487118e2c2be54d8ed7261bea",
+    "comparison.json": "fde8073432fc2a72487f7c1f285eea46eff11b298a5352cf935123698b23e0eb",
+    "event_audit.json": "f98f110bb69655c6b6e9824a83bb46a7a8542a79bb8b31caab27d4e933274199",
+    "v2/signals.json": "4a73be3ed47641463c7d162c347519bb7f9dceb68b69712e447a4c9c4bd063cc",
+    "v2/development.json": "118e2e8e9157b019d075f532ac9a27d1dc4b962e0380427a4241022a30d9307f",
+    "v2/exploratory_validation.json": "ebbe24145dde65d15638ce766242748f80935874051584870ad52744577a7f9a"
+  },
+  "code_sha256": {
+    "scripts/study_smc_continuation.py": "3648befed18daabb9b89150c2ac37ab66e0fa040129d836ef2479e938d1b8fd1",
+    "src/qtrade/backtest/smc_continuation.py": "d1e919a060d839953a858c3173fcb049d68b7700adefd3128fed05817ad0e0e3",
+    "src/qtrade/backtest/cohort_attribution.py": "42b08ca39df5ee4ebdcba0d00f2c3c282506d91d80232174ef42cd973591938a",
+    "research/smc_confirmation_v2/CONTINUATION_PROTOCOL.md": "8b296fe8e16b38d6a54a80c1a02860b2a51701f4daf2cef53d5f24bae983d8fe",
+    "tests/test_smc_continuation.py": "feb015889cacd991780a05cd4581839e61cd180651430ad1d4b1a27f76f5d1b2",
+    "tests/test_smc_trade_review.py": "3287ecb03350c7cd1087e64129f4a4838019a9fc7270017ef3ccc3defbf9ea16",
+    "tests/test_research_smc_v2.py": "b82317359bb7b7e5d960732ae05faec7af138477354d70536dd11ace707e137d",
+    "tests/test_smc_accounting.py": "4a4ca101e450c1a96963f308e1b0fa82c3e9dfc204d0aaa5e822fd9f62338dd5"
+  },
+  "scope": "all_archived_V2_signals_original_100_stocks",
+  "horizons": [
+    5,
+    10
+  ],
+  "labels_defined_in": "CONTINUATION_PROTOCOL.md",
+  "entry_time_comparison": "confirmation_close_strictly_above_frozen_high5",
+  "historical_only": true,
+  "strategy_rerun": false,
+  "parameter_search": false,
+  "network_calls": 0,
+  "llm_calls": 0,
+  "live_orders": 0,
+  "read_2025_prices": false,
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "cpu_seconds": 120,
+    "file_mib": 16
+  }
+}

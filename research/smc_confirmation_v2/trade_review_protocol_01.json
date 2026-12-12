@@ -1,0 +1,49 @@
+{
+  "schema": "smc_fixed_trade_review_protocol_v1",
+  "comparison_protocol_sha256": "6f55c31cafcbc92220a70a090154af1f786dd44e1a850562cc015a0fbf12a9a6",
+  "baseline_sha256": {
+    "summary.json": "1d3b4605d9ff66038e2db0081ccfce5c1051523487118e2c2be54d8ed7261bea",
+    "comparison.json": "fde8073432fc2a72487f7c1f285eea46eff11b298a5352cf935123698b23e0eb",
+    "event_audit.json": "f98f110bb69655c6b6e9824a83bb46a7a8542a79bb8b31caab27d4e933274199",
+    "v1/signals.json": "ce0b373d5bc5007f47db5cd05f733013bbc6af2590a6e59879953ab0ed92331a",
+    "v1/development.json": "44dc8a689704a8bff711e4e8f362dc7e50595eb7b8ddad2eb68fbb28bbe72406",
+    "v1/exploratory_validation.json": "c1314a06b43b6c5ee71e0da5ae5e9530880748ada8ba5b1b693cc87080c57fe6",
+    "v2/signals.json": "4a73be3ed47641463c7d162c347519bb7f9dceb68b69712e447a4c9c4bd063cc",
+    "v2/development.json": "118e2e8e9157b019d075f532ac9a27d1dc4b962e0380427a4241022a30d9307f",
+    "v2/exploratory_validation.json": "ebbe24145dde65d15638ce766242748f80935874051584870ad52744577a7f9a"
+  },
+  "code_sha256": {
+    "scripts/review_smc_trades.py": "1667efd3158d06aa7569abd72272ca63932537bdb126f12d380f676b3d288b01",
+    "src/qtrade/backtest/smc_trade_review.py": "be4f8dcc5848decaf0260b682d4cab55db6d057b5baf7ceec491b9f4be20fbc9",
+    "src/qtrade/backtest/cohort_attribution.py": "42b08ca39df5ee4ebdcba0d00f2c3c282506d91d80232174ef42cd973591938a",
+    "tests/test_smc_trade_review.py": "3287ecb03350c7cd1087e64129f4a4838019a9fc7270017ef3ccc3defbf9ea16",
+    "tests/test_smc_accounting.py": "4a4ca101e450c1a96963f308e1b0fa82c3e9dfc204d0aaa5e822fd9f62338dd5",
+    "tests/test_cohort_attribution.py": "617ce55ff90096020b50a90c17723b61505cd856913fcebf47f29d4af2cf8820"
+  },
+  "periods": {
+    "development": [
+      "2020-01-02",
+      "2022-12-30"
+    ],
+    "exploratory_validation": [
+      "2023-01-03",
+      "2024-12-31"
+    ]
+  },
+  "hypothesis_search": false,
+  "strategy_rerun": false,
+  "scope": "original_fills_only_fail_closed_on_non_fill_journal",
+  "path": "entry_to_before_first_sale_complete_daily_bars_only",
+  "reclaim_failure_label": "close_below_fixed_confirmation_high_within_first3_observed_sessions",
+  "cost_addback": "same_quantities_idle_cash_not_reinvested_not_counterfactual_strategy",
+  "setup_link": "security_and_sweep_date_not_similar_patterns",
+  "network_calls": 0,
+  "llm_calls": 0,
+  "read_2025_prices": false,
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "cpu_seconds": 120,
+    "file_mib": 16
+  }
+}

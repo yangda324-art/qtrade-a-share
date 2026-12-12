@@ -23,6 +23,13 @@ from PySide6.QtWidgets import (
 
 from qtrade.data.schema import normalize_symbol
 from qtrade.runtime.llm_preflight import LLMPreflightReport, run_llm_paper_preflight
+from qtrade.runtime.run_lock import RunProcessLock
+
+PROCESS_REFRESH_MS = 3000
+PAPER_STRATEGY_IDS = {
+    "ma_cross": "ma_cross_v1",
+    "llm": "llm_multi_agent_v1",
+}
 
 
 @dataclass(frozen=True)
@@ -95,6 +102,10 @@ class RunControlWidget(QWidget):
         self._build()
         self._sync_strategy_controls()
         self._refresh_command_preview()
+        self._process_timer = QTimer(self)
+        self._process_timer.timeout.connect(self._refresh_process_status)
+        self._process_timer.start(PROCESS_REFRESH_MS)
+        self._refresh_process_status()
 
     def _build(self) -> None:
         root = QVBoxLayout(self)
@@ -106,6 +117,7 @@ class RunControlWidget(QWidget):
         self.cbo_strategy.addItems(["ma_cross", "llm"])
         self.cbo_strategy.currentTextChanged.connect(self._sync_strategy_controls)
         self.cbo_strategy.currentTextChanged.connect(self._refresh_command_preview)
+        self.cbo_strategy.currentTextChanged.connect(self._refresh_process_status)
         form.addRow("策略", self.cbo_strategy)
 
         self.le_symbols = QLineEdit("000001")
@@ -198,7 +210,11 @@ class RunControlWidget(QWidget):
         buttons.addStretch()
         root.addLayout(buttons)
 
-        self.lbl_status = QLabel("未启动")
+        self.lbl_process_status = QLabel("进程状态：检测中")
+        self.lbl_process_status.setProperty("secondary", "true")
+        root.addWidget(self.lbl_process_status)
+
+        self.lbl_status = QLabel("未执行操作")
         self.lbl_status.setProperty("secondary", "true")
         root.addWidget(self.lbl_status)
 
@@ -246,6 +262,14 @@ class RunControlWidget(QWidget):
 
     def start_run(self) -> None:
         if self._process is not None:
+            if self._process.state() != QProcess.NotRunning:
+                return
+            self._process.deleteLater()
+            self._process = None
+        process_status = self._selected_process_status()
+        if process_status.get("status") == "ONLINE":
+            self.lbl_status.setText("启动已拦截：所选策略已在其他终端运行")
+            self._refresh_process_status()
             return
         try:
             cmd = self._build_command()
@@ -274,12 +298,24 @@ class RunControlWidget(QWidget):
 
         self.txt_log.clear()
         self.txt_log.appendPlainText(f"$ {cmd.display()}\n")
+        # Register before start so fast failures cannot outrun signal handlers.
+        self._process = proc
         proc.start()
         if not proc.waitForStarted(3000):
+            if self._process is proc:
+                self._process = None
+            proc.deleteLater()
             self.lbl_status.setText("启动失败：子进程未启动")
+            self._refresh_process_status()
+            return
+        if self._process is not proc or proc.state() == QProcess.NotRunning:
+            if self._process is proc:
+                self._process = None
+            proc.deleteLater()
+            self._refresh_process_status()
             return
 
-        self._process = proc
+        self.cbo_strategy.setEnabled(False)
         self.btn_start.setEnabled(False)
         self.btn_stop.setEnabled(True)
         self.lbl_status.setText("模拟盘运行中")
@@ -312,12 +348,53 @@ class RunControlWidget(QWidget):
     def _on_finished(self, exit_code: int, _exit_status) -> None:
         self.txt_log.appendPlainText(f"\n[process exited: {exit_code}]")
         self._process = None
+        self.cbo_strategy.setEnabled(True)
         self.btn_start.setEnabled(True)
         self.btn_stop.setEnabled(False)
         self.lbl_status.setText(f"已停止，退出码 {exit_code}")
+        self._refresh_process_status()
 
     def _on_error(self, error) -> None:
         self.lbl_status.setText(f"子进程错误：{error}")
+
+    def _selected_process_status(self) -> dict:
+        strategy_id = PAPER_STRATEGY_IDS.get(self.cbo_strategy.currentText())
+        if strategy_id is None:
+            return {"status": "UNKNOWN", "metadata": {}}
+        return RunProcessLock(strategy_id=strategy_id, mode="paper").inspect()
+
+    def _refresh_process_status(self, *_args) -> None:
+        if self._process is not None and self._process.state() != QProcess.NotRunning:
+            self.cbo_strategy.setEnabled(False)
+            self.btn_start.setEnabled(False)
+            self.btn_stop.setEnabled(True)
+            self.btn_stop.setToolTip("停止由本页启动的模拟盘子进程")
+            self.lbl_process_status.setText("进程状态：本页子进程运行中")
+            return
+
+        self.cbo_strategy.setEnabled(True)
+        inspected = self._selected_process_status()
+        status = inspected.get("status")
+        metadata = inspected.get("metadata") or {}
+        if status == "ONLINE":
+            pid = metadata.get("pid") or "-"
+            self.btn_start.setEnabled(False)
+            self.btn_stop.setEnabled(False)
+            self.btn_stop.setToolTip("外部进程不能从本页停止，请回到原终端按 Ctrl+C")
+            self.lbl_process_status.setText(
+                f"进程状态：外部运行中 · PID {pid} · 请在原终端停止"
+            )
+            return
+
+        self.btn_start.setEnabled(True)
+        self.btn_stop.setEnabled(False)
+        self.btn_stop.setToolTip("")
+        if status in {"OFFLINE", "RELEASED"}:
+            self.lbl_process_status.setText("进程状态：未运行 · 检测到上次运行记录")
+        elif status == "UNKNOWN":
+            self.lbl_process_status.setText("进程状态：无法确认 · 启动时仍会经过运行锁检查")
+        else:
+            self.lbl_process_status.setText("进程状态：未运行")
 
     def run_llm_preflight(self) -> None:
         if self.cbo_strategy.currentText() != "llm":

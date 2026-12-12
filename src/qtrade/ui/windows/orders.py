@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from qtrade.core.exceptions import QtradeError
-from qtrade.data.adapters.base import CACHE_QUOTE_SOURCE
+from qtrade.data.adapters.base import CACHE_QUOTE_SOURCE, realtime_session_reject_reason
 from qtrade.data.schema import normalize_symbol
 from qtrade.runtime.manual_trading import ManualTradingService
 from qtrade.ui.data_access import latest_active_run, recent_orders
@@ -230,12 +230,20 @@ class OrdersWidget(QWidget):
             self._last_manual_quote_symbol = quote.symbol
             self._last_manual_quote_price = quote.price
             reject_reason = quote.realtime_reject_reason(
-                max_age_seconds=self._manual.max_quote_age_seconds
+                max_age_seconds=self._manual.max_quote_age_seconds,
+                require_trading_session=True,
             )
             if quote.source == CACHE_QUOTE_SOURCE:
                 source_note = " | 仅展示：缓存价"
+            elif (
+                reject_reason == "ambiguous_quote"
+                and realtime_session_reject_reason() == "outside_trading_session"
+            ):
+                source_note = " | 休市：仅展示"
             elif reject_reason == "stale_quote":
                 source_note = " | 过期：不可实时成交"
+            elif reject_reason == "outside_trading_session":
+                source_note = " | 休市：仅展示"
             elif reject_reason is not None:
                 source_note = f" | 不可实时成交：{reject_reason}"
             else:

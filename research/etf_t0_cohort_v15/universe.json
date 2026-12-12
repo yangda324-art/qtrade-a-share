@@ -1,0 +1,115 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v14/universe.json",
+  "selection": [
+    "沿用 BaoStock 不复权 5 分钟冻结窗口与完整交易时点、正成交量、价量校验。",
+    "未找到合格代表的指数可试另一产品；已有合格代表的同指数产品不纳入。相近指数不是独立资产。",
+    "港股通和跨境类别以交易所规则与发行人披露为依据。有已知窗口内二级市场停牌公告的产品不试采；暂停申购赎回不等于停牌。"
+  ],
+  "rule_sources": {
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_ETF_scale": "https://www.sse.com.cn/assortment/fund/etf/list/scale/",
+    "SZSE_fund_day_turnover": "https://www.szse.cn/www/investor/warning/t20210104_584079.html"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "513360.SH",
+      "name": "博时全球中国教育 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证全球中国教育主题指数",
+      "listed_on": "2021-06-17",
+      "reason": "补目前未覆盖的跨境教育行业，非港股科技宽基。",
+      "t0_evidence": "SSE cross-border ETF classification in the 2025-12-31 exchange inventory and fund disclosure.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-06-26/513360_20250626_QN32.pdf"]
+    },
+    {
+      "symbol": "520560.SH",
+      "name": "华宝港股通恒生中国香港上市 30 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生中国（香港上市）30指数",
+      "listed_on": "2025-10-13",
+      "reason": "补未入库的香港上市中国公司 30 指数；与现有港股指数存在成份重叠。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/announcement/listing/c/c_20251010_10794182.shtml"]
+    },
+    {
+      "symbol": "520550.SH",
+      "name": "招商恒生港股通高股息低波动 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通高股息低波动指数",
+      "listed_on": "2025-01-24",
+      "reason": "补未有合格代表的恒生港股高息低波指标，不重复已归档的标普低波红利指数。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.sse.com.cn/disclosure/announcement/listing/c/c_20250123_10770577.shtml"]
+    },
+    {
+      "symbol": "159960.SZ",
+      "name": "平安港股通恒生中国企业 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生中国企业指数",
+      "listed_on": "2018-10-22",
+      "reason": "同指数此前未有合格代表，补香港上市中国企业宽基，非现有恒生指数。",
+      "t0_evidence": "SZSE cross-border ETF day-turnover rule and issuer product disclosures.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-07-18/1225430030.PDF", "https://fund.pingan.com/main/peanutFinance/yingPeanut/fundDetailV2/159960.shtml"]
+    },
+    {
+      "symbol": "520700.SH",
+      "name": "万家中证港股通创新药 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通创新药指数",
+      "listed_on": "2024-10-14",
+      "reason": "此前同指数未有合格代表，与其他创新药指数有成份重叠。",
+      "t0_evidence": "SSE cross-border ETF classification in the 2025-12-31 exchange inventory and issuer prospectus.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-21/520700_20260121_2S71.pdf"]
+    }
+  ],
+  "new_documentary_exclusions": [
+    {
+      "symbol": "520870.SH",
+      "date": "2026-01-30",
+      "reason": "巴西 ETF 开市至 10:30 停牌，非单纯暂停申购赎回。",
+      "source": "https://cdn.efunds.com.cn/owch/data/bulletin/20260130/%E6%98%93%E6%96%B9%E8%BE%BE%E4%BC%8A%E5%A1%94%E4%B9%8C%E5%B7%B4%E8%A5%BFIBOVESPA%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%91%EF%BC%88QDII%EF%BC%89%E6%BA%A2%E4%BB%B7%E9%A3%8E%E9%99%A9%E6%8F%90%E7%A4%BA%E5%8F%8A%E5%81%9C%E7%89%8C%E5%85%AC%E5%91%8A.pdf"
+    },
+    {
+      "symbol": "513350.SH",
+      "date": "2026-05-19",
+      "reason": "标普油气 ETF 开市至 10:30 停牌。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-19/513350_20260519_2PD1.pdf"
+    },
+    {
+      "symbol": "159518.SZ",
+      "date": "2026-03-04",
+      "reason": "同一标普油气指数的另一产品开市至 10:30 停牌。",
+      "source": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-03-04/c7a0d13d-669f-4612-873d-9cfbedecb9ca.PDF"
+    },
+    {
+      "symbol": "513850.SH",
+      "date": "2026-11-20",
+      "reason": "美国 50 ETF 开市至 10:30 停牌。",
+      "source": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-20/513850_20261120_XONK.pdf"
+    },
+    {
+      "symbol": "513290.SH",
+      "date": "2026-11-16",
+      "reason": "此前有未采齐记录，现有发行人披露证实纳指生物科技 ETF 开市至 10:30 停牌。",
+      "source": "https://epaper.cs.com.cn/zgzqb/html/2026-11/16/nw.D110000zgzqb_20261116_5-A15.htm"
+    },
+    {
+      "symbol": "159509.SZ",
+      "date": "2026-09-02",
+      "reason": "纳指科技 ETF 开市至 10:30 停牌。",
+      "source": "https://static.cninfo.com.cn/finalpage/2026-09-02/1225541041.PDF"
+    }
+  ]
+}

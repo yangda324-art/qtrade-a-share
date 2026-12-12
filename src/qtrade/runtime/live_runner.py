@@ -4,7 +4,7 @@
 1. 拉所有 universe 标的的最新快照（akshare）
 2. 把价格喂给 ``PaperBroker`` → 触发挂单撮合 + 更新持仓 mark price
 3. 拉历史日线 + 拼上今日实时价 → 给策略生成信号
-4. 把每个信号过风控 → 经 OMS 下单 → 落 SQLite
+4. 普通模式把信号过风控并经 OMS 下单；观察模式只把信号写入审计日志
 5. 调用 ``StateManager.snapshot()`` 把账户 + 持仓写一条快照
 
 设计取舍：
@@ -17,23 +17,34 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 import pandas as pd
+from sqlalchemy import func, select
 
 from qtrade.core.config import get_settings
 from qtrade.core.exceptions import RiskRejected
 from qtrade.core.logging import get_logger
-from qtrade.core.time import market_today, utcnow
+from qtrade.core.time import MARKET_TZ, market_today, utcnow
 from qtrade.data.adapters.base import Quote
 from qtrade.data.loader import DataLoader, get_loader
 from qtrade.execution.broker.paper import PaperBroker
 from qtrade.execution.oms import OMS
 from qtrade.persistence import session_scope
-from qtrade.persistence.models import AgentDecision, OrderSide, OrderStatus, OrderType, TickLog
+from qtrade.persistence.models import (
+    AccountSnapshot,
+    AgentDecision,
+    OrderRecord,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    PositionSnapshot,
+    TickLog,
+)
 from qtrade.risk.engine import RiskEngine
 from qtrade.runtime.limit_order_manager import PersistentLimitOrderManager
+from qtrade.runtime.run_lock import RunProcessLock
 from qtrade.runtime.state import RunSession, StateManager
 from qtrade.strategies.base import Signal, Strategy, StrategyContext
 
@@ -52,6 +63,7 @@ class TickReport:
     strategy_skipped: int = 0
     limit_orders_submitted: int = 0
     limit_orders_matched: int = 0
+    observed_signals: list[dict] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
 
@@ -75,6 +87,10 @@ class LiveRunner:
     decision_interval_seconds: int = 0    # >0 时限制每个标的策略决策频率；行情和撮合仍每 tick 执行
     max_quote_age_seconds: int | None = None
     max_price_deviation_bps: int | None = None
+    enforce_trading_session: bool = True
+    enforce_single_process: bool = True
+    observe_only: bool = False
+    run_config: dict = field(default_factory=dict)
 
     # 内部
     _session: RunSession | None = None
@@ -83,6 +99,7 @@ class LiveRunner:
     _today_traded: set[str] = field(default_factory=set)
     _today_date: date | None = None
     _last_decision_at: dict[str, datetime] = field(default_factory=dict)
+    _process_lock: RunProcessLock | None = None
 
     def __post_init__(self) -> None:
         realtime_cfg = get_settings().trading.realtime
@@ -94,41 +111,92 @@ class LiveRunner:
     # ---------------- 生命周期 ----------------
 
     def start(self, *, initial_cash: float = 100_000.0) -> RunSession:
-        self._session = self.state.load_or_create(initial_cash=initial_cash)
-        self.broker.account = self._session.account     # 把恢复出的账户接给 broker
+        if self._session is not None:
+            raise RuntimeError("LiveRunner already started")
+        lock = RunProcessLock(strategy_id=self.state.strategy_id, mode=self.state.mode)
+        if self.enforce_single_process:
+            lock.acquire()
+            self._process_lock = lock
+        try:
+            self._session = self.state.load_or_create(
+                initial_cash=initial_cash,
+                config=self.run_config,
+            )
+            self.broker.account = self._session.account     # 把恢复出的账户接给 broker
 
-        self._oms = OMS(
-            broker=self.broker,
-            strategy_id=self.strategy.id,
-            run_id=self._session.run_id,
-            risk_check=self._risk_adapter,
-        )
-        self._limit_orders = PersistentLimitOrderManager(
-            broker=self.broker,
-            strategy_id=self.strategy.id,
-            run_id=self._session.run_id,
-            risk_check=self._risk_adapter,
-        )
-        # 让策略知道当前 run_id（用于 LLM agent_decisions 落库归属）
-        if hasattr(self.strategy, "run_id"):
-            self.strategy.run_id = self._session.run_id
-        if hasattr(self.strategy, "allow_limit_orders") and "allow_limit_orders" not in getattr(self.strategy, "params", {}):
-            self.strategy.allow_limit_orders = True
-        self.strategy.on_start()
-        log.info("LiveRunner started | strategy={} run_id={}",
-                 self.strategy.id, self._session.run_id)
-        return self._session
+            if not self.observe_only:
+                self._oms = OMS(
+                    broker=self.broker,
+                    strategy_id=self.strategy.id,
+                    run_id=self._session.run_id,
+                    risk_check=self._risk_adapter,
+                )
+                self._limit_orders = PersistentLimitOrderManager(
+                    broker=self.broker,
+                    strategy_id=self.strategy.id,
+                    run_id=self._session.run_id,
+                    risk_check=self._risk_adapter,
+                )
+                expired = self._limit_orders.expire_day_orders(run=self._session)
+                if expired:
+                    self.state.snapshot(self._session)
+            self._restore_risk_runtime_state()
+            # 让策略知道当前 run_id（用于 LLM agent_decisions 落库归属）
+            if hasattr(self.strategy, "run_id"):
+                self.strategy.run_id = self._session.run_id
+            if (
+                hasattr(self.strategy, "allow_limit_orders")
+                and "allow_limit_orders" not in getattr(self.strategy, "params", {})
+            ):
+                self.strategy.allow_limit_orders = not self.observe_only
+            self.strategy.on_start()
+            self._heartbeat_process_lock()
+            log.info(
+                "LiveRunner started | strategy={} run_id={} observe_only={}",
+                self.strategy.id,
+                self._session.run_id,
+                self.observe_only,
+            )
+            return self._session
+        except Exception:
+            if self._session is not None:
+                self.state.end(self._session, note="start failed")
+            self._session = None
+            self._oms = None
+            self._limit_orders = None
+            if self._process_lock is not None:
+                self._process_lock.release()
+                self._process_lock = None
+            raise
 
     def stop(self, note: str | None = None) -> None:
         if self._session is None:
+            if self._process_lock is not None:
+                self._process_lock.release()
+                self._process_lock = None
             return
+        session = self._session
         try:
-            self.strategy.on_finish()
-        except Exception as e:
-            log.warning("strategy on_finish error: {}", e)
-        self.state.snapshot(self._session)
-        self.state.end(self._session, note=note)
-        log.info("LiveRunner stopped | run_id={}", self._session.run_id)
+            try:
+                self.strategy.on_finish()
+            except Exception as e:
+                log.warning("strategy on_finish error: {}", e)
+            if self._limit_orders is not None:
+                self._limit_orders.expire_day_orders(
+                    run=session,
+                    force=True,
+                    reason="run stopped; DAY order expired",
+                )
+            self.state.snapshot(session)
+            self.state.end(session, note=note)
+            log.info("LiveRunner stopped | run_id={}", session.run_id)
+        finally:
+            self._session = None
+            self._oms = None
+            self._limit_orders = None
+            if self._process_lock is not None:
+                self._process_lock.release()
+                self._process_lock = None
 
     # ---------------- 盘前 / 盘后 ----------------
 
@@ -136,9 +204,12 @@ class LiveRunner:
         """盘前 09:00 调用：T+1 解锁、风控日重置、清今日交易记忆。"""
         if not self._session:
             return
+        self._heartbeat_process_lock()
+        if self._limit_orders is not None:
+            self._limit_orders.expire_day_orders(run=self._session)
         self._session.account.positions.settle_t1_all()
         self.broker.reset_daily()
-        self.risk.reset_daily()
+        self.risk.reset_daily(today=market_today())
         self._today_traded.clear()
         self._last_decision_at.clear()
         self._today_date = market_today()
@@ -149,7 +220,15 @@ class LiveRunner:
         """盘后 15:30 调用：写日终 snapshot + 给账户级风控做检查。"""
         if not self._session:
             return
+        self._heartbeat_process_lock()
         ts = utcnow()
+        if self._limit_orders is not None:
+            self._limit_orders.expire_day_orders(
+                run=self._session,
+                now=ts,
+                force=True,
+                reason="market closed; DAY order expired",
+            )
         decision = self.risk.check_account(self._session.account, ts=ts)
         if not decision.passed:
             log.warning("ACCOUNT RISK TRIGGERED: {}", decision.detail)
@@ -162,6 +241,29 @@ class LiveRunner:
             float(self._session.account.market_value),
             float(self._session.account.realized_pnl),
         )
+        trade_date = market_today()
+        history_start = trade_date - timedelta(days=self.history_lookback_days * 2)
+        for symbol in self.strategy.universe:
+            try:
+                source = self.loader.refresh_daily_close(
+                    symbol,
+                    trade_date=trade_date,
+                    start=history_start,
+                    adjust="qfq",
+                )
+                log.info(
+                    "post-market daily close refreshed | symbol={} date={} source={}",
+                    symbol,
+                    trade_date,
+                    source,
+                )
+            except Exception as exc:
+                log.warning(
+                    "post-market daily close refresh failed | symbol={} date={} error={}",
+                    symbol,
+                    trade_date,
+                    exc,
+                )
 
     # ---------------- 盘中 tick ----------------
 
@@ -171,10 +273,11 @@ class LiveRunner:
         ``quotes`` 可由上层（如 ``MultiStrategyRunner``）预拉后注入，
         避免多策略并行时同一个 tick 内重复拉行情。
         """
-        if not self._session or not self._oms:
+        if not self._session or (not self.observe_only and not self._oms):
             raise RuntimeError("LiveRunner not started; call start() first")
 
         ts = utcnow()
+        self._heartbeat_process_lock()
         report = TickReport(ts=ts, quotes_count=0, signals_generated=0, orders_placed=0, risk_rejected=0)
         symbols = list(self.strategy.universe)
 
@@ -186,11 +289,16 @@ class LiveRunner:
                 log.exception("quote fetch failed: {}", e)
                 report.errors.append(f"quotes: {e}")
                 report.strategy_skipped = len(symbols)
-                self._write_tick_log(report, symbols=symbols, quotes={}, per_symbol=self._per_symbol_status(symbols, {}))
+                self._write_tick_log(
+                    report,
+                    symbols=symbols,
+                    quotes={},
+                    per_symbol=self._per_symbol_status(symbols, {}, now=ts),
+                )
                 return report
         # 只取本策略 universe 内的 quotes
         quotes = {sym: q for sym, q in quotes.items() if sym in symbols}
-        per_symbol = self._per_symbol_status(symbols, quotes)
+        per_symbol = self._per_symbol_status(symbols, quotes, now=ts)
         report.quotes_count = len(quotes)
         if not quotes:
             log.warning("empty quotes for {}, skipping tick", self.strategy.id)
@@ -199,25 +307,88 @@ class LiveRunner:
             return report
         live_prices = {
             sym: q.price for sym, q in quotes.items()
-            if q.is_realtime_tradeable(max_age_seconds=self.max_quote_age_seconds, now=ts)
+            if self._is_realtime_quote(q, now=ts)
         }
         if live_prices:
             self.broker.update_market(live_prices)
+
+        held_symbols = {
+            pos.symbol for pos in self._session.account.positions if pos.quantity > 0
+        }
+        missing_position_prices = held_symbols - set(live_prices)
+        if missing_position_prices:
+            reason = "持仓缺少可交易实时价：" + ", ".join(sorted(missing_position_prices))
+            report.errors.append(f"account_mark_unavailable: {reason}")
+            report.strategy_skipped = len(symbols)
+            for sym in symbols:
+                per_symbol[sym]["skip_reason"] = "account_mark_unavailable"
+            self.state.snapshot(self._session)
+            self._write_tick_log(report, symbols=symbols, quotes=quotes, per_symbol=per_symbol)
+            return report
+
+        account_decision = self.risk.check_account(self._session.account, ts=ts)
+        if not account_decision.passed:
+            report.risk_rejected += 1
+            detail = account_decision.detail or "账户级风控熔断"
+            report.errors.append(f"account_risk[{account_decision.rule or 'unknown'}]: {detail}")
+            if self._limit_orders is not None:
+                cancelled = self._limit_orders.cancel_open_orders(
+                    run=self._session,
+                    reason=f"account risk: {detail}",
+                )
+                if cancelled:
+                    report.errors.append(f"account_risk_cancelled_limits: {len(cancelled)}")
+
+        risk_action_symbols = (
+            set()
+            if self.observe_only
+            else self._execute_position_risk_actions(
+                ts=ts,
+                quotes=quotes,
+                report=report,
+                per_symbol=per_symbol,
+            )
+        )
+
+        if not account_decision.passed:
+            report.strategy_skipped = len(symbols)
+            for sym in symbols:
+                if sym not in risk_action_symbols:
+                    per_symbol[sym]["skip_reason"] = f"account_risk:{account_decision.rule}"
+            self.state.snapshot(self._session)
+            self._write_tick_log(report, symbols=symbols, quotes=quotes, per_symbol=per_symbol)
+            return report
+
         try:
             matched = self._limit_orders.match_open_orders(run=self._session, prices=live_prices) if self._limit_orders else []
-            report.limit_orders_matched = len(matched)
+            blocked_limit_symbols: set[str] = set()
             for order in matched:
-                if order.status.value == "FILLED":
+                if order.status == OrderStatus.FILLED:
+                    report.limit_orders_matched += 1
                     self._today_traded.add(order.symbol)
+                elif order.status == OrderStatus.REJECTED:
+                    report.risk_rejected += 1
+                    blocked_limit_symbols.add(order.symbol)
+                    report.errors.append(
+                        f"limit_final_reject[{order.symbol}]: {order.reject_reason or 'rejected'}"
+                    )
         except Exception as e:
             log.exception("limit order match failed: {}", e)
             report.errors.append(f"limit_match: {e}")
+            blocked_limit_symbols = set()
         open_limit_symbols = self._limit_orders.open_symbols() if self._limit_orders else set()
 
         # 2) 跑策略 & 下单
         for sym in symbols:
+            if sym in risk_action_symbols:
+                report.strategy_skipped += 1
+                continue
             if self.skip_if_traded_today and sym in self._today_traded:
                 per_symbol[sym]["skip_reason"] = "traded_today"
+                report.strategy_skipped += 1
+                continue
+            if sym in blocked_limit_symbols:
+                per_symbol[sym]["skip_reason"] = "limit_final_risk_rejected"
                 report.strategy_skipped += 1
                 continue
             if sym in open_limit_symbols:
@@ -229,10 +400,7 @@ class LiveRunner:
                 per_symbol[sym]["skip_reason"] = "no_quote" if quote is None else "invalid_price"
                 report.strategy_skipped += 1
                 continue
-            reject_reason = quote.realtime_reject_reason(
-                max_age_seconds=self.max_quote_age_seconds,
-                now=ts,
-            )
+            reject_reason = self._realtime_reject_reason(quote, now=ts)
             if reject_reason is not None:
                 log.info(
                     "skip strategy on rejected realtime quote | strategy={} symbol={} source={} reason={}",
@@ -258,6 +426,18 @@ class LiveRunner:
 
             for sig in signals:
                 report.signals_generated += 1
+                if self.observe_only:
+                    observed = self._observed_signal_payload(sig, quote=quote, ts=ts)
+                    report.observed_signals.append(observed)
+                    per_symbol[sym].setdefault("observed_signals", []).append(observed)
+                    log.info(
+                        "SIGNAL OBSERVED | {} {} {} | reason={}",
+                        sig.action,
+                        sig.quantity,
+                        sig.symbol,
+                        sig.reason[:80],
+                    )
+                    continue
                 result = self._submit(sig, ts, quote=quote)
                 if result.kind == "placed":
                     report.orders_placed += 1
@@ -284,7 +464,236 @@ class LiveRunner:
 
     # ---------------- 内部 ----------------
 
-    def _per_symbol_status(self, symbols: list[str], quotes: dict[str, Quote]) -> dict[str, dict]:
+    def _heartbeat_process_lock(self) -> None:
+        if self._process_lock is not None:
+            self._process_lock.heartbeat()
+
+    def _restore_risk_runtime_state(self) -> None:
+        """从审计记录恢复账户峰值、日内基线、计数器和跟踪高点。"""
+        if self._session is None:
+            return
+        today = market_today()
+        day_start, day_end = self._market_day_utc_bounds(today)
+        run_id = self._session.run_id
+
+        with session_scope() as s:
+            peak_raw = s.scalar(
+                select(func.max(AccountSnapshot.total_assets)).where(
+                    AccountSnapshot.run_id == run_id
+                )
+            )
+            first_today = s.scalars(
+                select(AccountSnapshot)
+                .where(
+                    AccountSnapshot.run_id == run_id,
+                    AccountSnapshot.ts >= day_start,
+                    AccountSnapshot.ts < day_end,
+                )
+                .order_by(AccountSnapshot.ts.asc())
+            ).first()
+            today_orders = list(
+                s.scalars(
+                    select(OrderRecord).where(
+                        OrderRecord.run_id == run_id,
+                        OrderRecord.created_at >= day_start,
+                        OrderRecord.created_at < day_end,
+                    )
+                ).all()
+            )
+
+            active_symbols = {
+                pos.symbol
+                for pos in self._session.account.positions
+                if pos.quantity > 0
+            }
+            high_water_prices: dict[str, Decimal] = {}
+            for symbol in active_symbols:
+                latest_flat_ts = s.scalar(
+                    select(func.max(PositionSnapshot.ts)).where(
+                        PositionSnapshot.run_id == run_id,
+                        PositionSnapshot.symbol == symbol,
+                        PositionSnapshot.quantity <= 0,
+                    )
+                )
+                high_stmt = select(func.max(PositionSnapshot.market_price)).where(
+                    PositionSnapshot.run_id == run_id,
+                    PositionSnapshot.symbol == symbol,
+                    PositionSnapshot.quantity > 0,
+                )
+                if latest_flat_ts is not None:
+                    high_stmt = high_stmt.where(PositionSnapshot.ts > latest_flat_ts)
+                high_raw = s.scalar(high_stmt)
+                if high_raw is not None and Decimal(str(high_raw)) > 0:
+                    high_water_prices[symbol] = Decimal(str(high_raw))
+
+            risk_ticks = list(
+                s.scalars(
+                    select(TickLog)
+                    .where(
+                        TickLog.run_id == run_id,
+                        TickLog.risk_rejected > 0,
+                    )
+                    .order_by(TickLog.ts.desc())
+                    .limit(1000)
+                ).all()
+            )
+
+        for pos in self._session.account.positions:
+            if pos.quantity > 0 and pos.market_price > 0:
+                high_water_prices[pos.symbol] = max(
+                    high_water_prices.get(pos.symbol, Decimal("0")),
+                    pos.market_price,
+                )
+
+        circuit_rule, circuit_detail = self._latest_account_risk(risk_ticks)
+        peak_equity = max(
+            Decimal(str(peak_raw or 0)),
+            self._session.account.total_assets,
+        )
+        self.risk.restore_runtime_state(
+            peak_equity=peak_equity,
+            open_equity=(
+                Decimal(str(first_today.total_assets)) if first_today is not None else None
+            ),
+            today=today,
+            orders_today=len(today_orders),
+            high_water_prices=high_water_prices,
+            circuit_rule=circuit_rule,
+            circuit_detail=circuit_detail,
+        )
+        self._today_traded = {
+            order.symbol
+            for order in today_orders
+            if order.status in {
+                OrderStatus.PENDING,
+                OrderStatus.SUBMITTED,
+                OrderStatus.PARTIAL,
+                OrderStatus.FILLED,
+            }
+        }
+        self._today_date = today
+
+    @staticmethod
+    def _market_day_utc_bounds(day: date) -> tuple[datetime, datetime]:
+        start_local = datetime.combine(day, time.min, tzinfo=MARKET_TZ)
+        end_local = start_local + timedelta(days=1)
+        return (
+            start_local.astimezone(timezone.utc).replace(tzinfo=None),
+            end_local.astimezone(timezone.utc).replace(tzinfo=None),
+        )
+
+    @staticmethod
+    def _latest_account_risk(ticks: list[TickLog]) -> tuple[str | None, str | None]:
+        prefix = "account_risk["
+        for tick in ticks:
+            for error in tick.errors_json or []:
+                message = str(error)
+                if not message.startswith(prefix):
+                    continue
+                marker_end = message.find("]: ", len(prefix))
+                if marker_end < 0:
+                    continue
+                return message[len(prefix):marker_end], message[marker_end + 3:]
+        return None, None
+
+    def _execute_position_risk_actions(
+        self,
+        *,
+        ts: datetime,
+        quotes: dict[str, Quote],
+        report: TickReport,
+        per_symbol: dict[str, dict],
+    ) -> set[str]:
+        """把持仓风控建议转成经过 OMS 的只减仓订单。"""
+        if self._session is None:
+            return set()
+        actions = self.risk.check_in_trade(self._session.account.positions).actions
+        action_symbols = {str(action["symbol"]) for action in actions}
+        if not action_symbols:
+            return set()
+
+        if self._limit_orders is not None:
+            cancelled = self._limit_orders.cancel_open_orders(
+                run=self._session,
+                symbols=action_symbols,
+                reason="position risk exit superseded open limit order",
+            )
+            for order in cancelled:
+                per_symbol[order.symbol]["cancelled_limit_orders"] = (
+                    per_symbol[order.symbol].get("cancelled_limit_orders", 0) + 1
+                )
+
+        for action in actions:
+            symbol = str(action["symbol"])
+            action_type = str(action["type"])
+            position = self._session.account.positions.get(symbol)
+            quantity = int(position.available)
+            status = per_symbol[symbol]
+            status["skip_reason"] = f"risk_exit:{action_type}"
+            status["risk_action"] = {
+                "type": action_type,
+                "quantity": quantity,
+                "reason": str(action["reason"]),
+            }
+
+            if quantity <= 0:
+                reason = f"{symbol} 风险退出被 T+1 锁定，可卖数量为 0"
+                report.risk_rejected += 1
+                report.errors.append(f"risk_exit[{symbol}]: {reason}")
+                status["risk_action"]["status"] = "t1_locked"
+                continue
+
+            quote = quotes.get(symbol)
+            signal = Signal(
+                symbol=symbol,
+                action="SELL",
+                quantity=quantity,
+                confidence=1.0,
+                reason=str(action["reason"]),
+                metadata={
+                    "reference_price": quote.price if quote is not None else None,
+                    "reference_ts": ts.isoformat(),
+                    "risk_exit": True,
+                    "reduce_only": True,
+                    "order_salt": f"risk-{ts.minute}",
+                },
+            )
+            result = self._submit(signal, ts, quote=quote)
+            status["risk_action"]["status"] = result.kind
+            if result.reason:
+                status["risk_action"]["result_reason"] = result.reason
+
+            if result.kind == "placed":
+                report.orders_placed += 1
+                self._today_traded.add(symbol)
+                if position.quantity <= 0:
+                    self.risk.forget_position(symbol)
+            elif result.kind == "risk":
+                report.risk_rejected += 1
+                self._record_signal_issue(
+                    report,
+                    status,
+                    signal,
+                    result,
+                    issue_key="risk_exit_rejections",
+                )
+            else:
+                self._record_signal_issue(
+                    report,
+                    status,
+                    signal,
+                    result,
+                    issue_key="risk_exit_skips",
+                )
+        return action_symbols
+
+    def _per_symbol_status(
+        self,
+        symbols: list[str],
+        quotes: dict[str, Quote],
+        *,
+        now: datetime | None = None,
+    ) -> dict[str, dict]:
         out: dict[str, dict] = {}
         for sym in symbols:
             quote = quotes.get(sym)
@@ -294,11 +703,9 @@ class LiveRunner:
                 "source": quote.source if quote is not None else None,
                 "tradeable": bool(quote and quote.is_tradeable),
                 "realtime_tradeable": bool(
-                    quote and quote.is_realtime_tradeable(
-                        max_age_seconds=self.max_quote_age_seconds,
-                    )
+                    quote and self._is_realtime_quote(quote, now=now)
                 ),
-                "age_seconds": quote.age_seconds() if quote is not None else None,
+                "age_seconds": quote.age_seconds(now) if quote is not None else None,
                 "strategy_executed": False,
                 "skip_reason": None if quote is not None else "no_quote",
             }
@@ -324,7 +731,7 @@ class LiveRunner:
                         quotes_count=report.quotes_count,
                         tradeable_quotes=sum(
                             1 for q in quotes.values()
-                            if q.is_realtime_tradeable(max_age_seconds=self.max_quote_age_seconds, now=report.ts)
+                            if self._is_realtime_quote(q, now=report.ts)
                         ),
                         fallback_quotes=sum(1 for q in quotes.values() if q.is_cache_fallback),
                         signals_generated=report.signals_generated,
@@ -381,7 +788,43 @@ class LiveRunner:
             return True
         return (ts - last).total_seconds() >= self.decision_interval_seconds
 
+    @staticmethod
+    def _observed_signal_payload(
+        sig: Signal,
+        *,
+        quote: Quote,
+        ts: datetime,
+    ) -> dict:
+        raw_order_type = str(
+            sig.metadata.get("order_type") or OrderType.MARKET.value
+        ).upper()
+        return {
+            "symbol": sig.symbol,
+            "action": sig.action,
+            "quantity": int(sig.quantity),
+            "target_pct": LiveRunner._optional_float(sig.target_pct),
+            "confidence": float(sig.confidence),
+            "reason": sig.reason,
+            "reference_price": float(quote.price),
+            "reference_ts": ts.isoformat(),
+            "order_type": raw_order_type,
+            "limit_price": LiveRunner._optional_float(
+                sig.metadata.get("limit_price")
+            ),
+        }
+
+    @staticmethod
+    def _optional_float(value) -> float | None:
+        if value is None:
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
     def _submit(self, sig: Signal, ts: datetime, *, quote: Quote | None = None) -> SubmitResult:
+        if self.observe_only:
+            return SubmitResult("skipped", "observe_only")
         if sig.action not in {"BUY", "SELL"}:
             return SubmitResult("skipped", f"unsupported_action:{sig.action}")
         side = OrderSide(sig.action)
@@ -396,12 +839,12 @@ class LiveRunner:
                 limit_price = self._limit_price(sig)
                 if limit_price is None:
                     raise ValueError("LIMIT signal missing limit_price")
+                time_in_force = str(sig.metadata.get("time_in_force", "DAY")).upper()
+                if time_in_force != "DAY":
+                    return SubmitResult("skipped", f"unsupported_time_in_force:{time_in_force}")
                 match_price = (
                     Decimal(str(quote.price))
-                    if quote is not None and quote.is_realtime_tradeable(
-                        max_age_seconds=self.max_quote_age_seconds,
-                        now=ts,
-                    )
+                    if quote is not None and self._is_realtime_quote(quote, now=ts)
                     else None
                 )
                 if match_price is not None and self._is_marketable_limit(
@@ -430,15 +873,14 @@ class LiveRunner:
                          sig.action, sig.quantity, sig.symbol, limit_price, sig.reason[:80])
                 if order.status == OrderStatus.FILLED:
                     return SubmitResult("limit_filled")
+                if order.status == OrderStatus.REJECTED:
+                    return SubmitResult("risk", order.reject_reason or "final risk rejected")
                 return SubmitResult("limit")
 
             reject_reason = (
                 "missing_quote"
                 if quote is None
-                else quote.realtime_reject_reason(
-                    max_age_seconds=self.max_quote_age_seconds,
-                    now=ts,
-                )
+                else self._realtime_reject_reason(quote, now=ts)
             )
             if reject_reason is not None:
                 log.warning(
@@ -454,15 +896,20 @@ class LiveRunner:
                 )
                 return SubmitResult("risk", deviation_reason)
 
-            self._oms.place_order(
+            order = self._oms.place_order(
                 symbol=sig.symbol,
                 side=side,
                 quantity=sig.quantity,
                 order_type=OrderType.MARKET,
                 decision_id=decision_id,
                 ts=ts,
-                salt=str(ts.minute),
+                salt=str(sig.metadata.get("order_salt") or ts.minute),
+                risk_context={
+                    "reduce_only": bool(sig.metadata.get("reduce_only")),
+                },
             )
+            if order.status == OrderStatus.REJECTED:
+                return SubmitResult("risk", order.reject_reason or "broker rejected")
             log.info("ORDER PLACED | {} {} {} | reason={}",
                      sig.action, sig.quantity, sig.symbol, sig.reason[:80])
             return SubmitResult("placed")
@@ -473,6 +920,16 @@ class LiveRunner:
         except Exception as e:
             log.exception("OMS error: {}", e)
             return SubmitResult("error", str(e))
+
+    def _realtime_reject_reason(self, quote: Quote, *, now: datetime | None = None) -> str | None:
+        return quote.realtime_reject_reason(
+            max_age_seconds=self.max_quote_age_seconds,
+            now=now,
+            require_trading_session=self.enforce_trading_session,
+        )
+
+    def _is_realtime_quote(self, quote: Quote, *, now: datetime | None = None) -> bool:
+        return self._realtime_reject_reason(quote, now=now) is None
 
     def _record_signal_issue(
         self,
@@ -571,7 +1028,16 @@ class LiveRunner:
             symbol=ctx["symbol"],
             side=ctx["side"],
             quantity=int(ctx["quantity"]),
-            price=float(ctx.get("limit_price") or 0) or float(self.broker.last_prices.get(ctx["symbol"], 1) or 1),
+            price=(
+                float(ctx.get("execution_price") or 0)
+                or float(ctx.get("limit_price") or 0)
+                or float(self.broker.last_prices.get(ctx["symbol"], 1) or 1)
+            ),
             account=self._session.account,
+            record_order=(
+                not bool(ctx.get("final_check"))
+                and not bool(ctx.get("reduce_only"))
+            ),
+            reduce_only=bool(ctx.get("reduce_only")),
         )
         return d.passed, d.detail

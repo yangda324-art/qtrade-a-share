@@ -1,0 +1,24 @@
+{
+  "schema": "reviewed_corporate_actions_v1",
+  "coverage": "Three primary-source spot checks, NOT a complete action history. Provider event hints without these reviews remain unverified.",
+  "events": [
+    {
+      "symbol": "000001.SZ", "announcement_date": "2025-06-05", "ex_date": "2025-06-12",
+      "cash_per_share": 0.362, "reference_cash_per_share": 0.362, "share_multiplier": 1.0,
+      "source": "https://disc.static.szse.cn/disc/disk03/finalpage/2025-06-04/f0e8d209-2f32-446a-b5d6-3b5569e8d000.PDF",
+      "note": "Ordinary cash dividend, before personal dividend tax. No bonus shares or capitalization."
+    },
+    {
+      "symbol": "300750.SZ", "announcement_date": "2023-04-18", "ex_date": "2023-04-26",
+      "cash_per_share": 2.52, "reference_cash_per_share": 2.52, "share_multiplier": 1.8,
+      "source": "https://static.cninfo.com.cn/finalpage/2023-04-18/1216457838.PDF",
+      "note": "Cash per old share; 8 capitalization shares per 10 old shares. Fractional-share allocation is not modeled."
+    },
+    {
+      "symbol": "600519.SH", "announcement_date": "2025-06-20", "ex_date": "2025-06-26",
+      "cash_per_share": 27.673, "reference_cash_per_share": 27.600, "share_multiplier": 1.0,
+      "source": "https://static.cninfo.com.cn/finalpage/2025-06-20/1223934491.PDF",
+      "note": "Differentiated dividend: actual entitled cash differs from the diluted amount used for the exchange ex-dividend reference."
+    }
+  ]
+}

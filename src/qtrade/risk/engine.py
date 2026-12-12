@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 
-from qtrade.core.time import utcnow
+from qtrade.core.time import market_date_from_utc_naive, market_today
 from qtrade.execution.account import Account
 from qtrade.execution.position import PositionBook
 from qtrade.risk.policies import RiskPolicies
@@ -37,6 +37,9 @@ class RiskEngine:
     _open_equity: Decimal | None = None    # 当日开盘权益（用于 daily_loss_limit）
     _today_date: date | None = None
     _circuit_broken: bool = False
+    _circuit_rule: str | None = None
+    _circuit_detail: str | None = None
+    _high_water_prices: dict[str, Decimal] = field(default_factory=dict)
 
     # ------------------------------------------------------------------
     # 下单前检查
@@ -52,11 +55,18 @@ class RiskEngine:
         symbol_name: str | None = None,
         account: Account,
         today: date | None = None,
+        record_order: bool = True,
+        reduce_only: bool = False,
     ) -> RiskDecision:
-        if self._circuit_broken:
-            return RiskDecision(False, "circuit_breaker", "账户级熔断已触发，禁止任何下单")
+        is_reduce_only = reduce_only and side == "SELL"
+        if self._circuit_broken and not is_reduce_only:
+            return RiskDecision(
+                False,
+                self._circuit_rule or "circuit_breaker",
+                self._circuit_detail or "账户级熔断已触发，禁止开仓或加仓",
+            )
 
-        today = today or utcnow().date()
+        today = today or market_today()
         notional = price * quantity
 
         # 黑名单
@@ -64,13 +74,13 @@ class RiskEngine:
             return RiskDecision(False, "blacklist", f"{symbol_name} 命中黑名单")
 
         # 单笔金额
-        if notional > self.policies.order.max_order_value:
+        if not is_reduce_only and notional > self.policies.order.max_order_value:
             return RiskDecision(
                 False,
                 "max_order_value",
                 f"单笔 {notional:.2f} 超过上限 {self.policies.order.max_order_value:.2f}",
             )
-        if notional < self.policies.order.min_order_value:
+        if not is_reduce_only and notional < self.policies.order.min_order_value:
             return RiskDecision(
                 False,
                 "min_order_value",
@@ -83,7 +93,7 @@ class RiskEngine:
 
         # 当日下单次数
         cnt = self._orders_today.get(today, 0)
-        if cnt >= self.policies.order.max_orders_per_day:
+        if record_order and not is_reduce_only and cnt >= self.policies.order.max_orders_per_day:
             return RiskDecision(
                 False,
                 "max_orders_per_day",
@@ -132,7 +142,8 @@ class RiskEngine:
                 )
 
         # 全部通过
-        self._orders_today[today] = cnt + 1
+        if record_order and not is_reduce_only:
+            self._orders_today[today] = cnt + 1
         return RiskDecision(True)
 
     # ------------------------------------------------------------------
@@ -141,10 +152,16 @@ class RiskEngine:
 
     def check_in_trade(self, positions: PositionBook) -> RiskDecision:
         actions: list[dict] = []
+        active_symbols: set[str] = set()
         for p in positions:
-            if p.quantity <= 0 or p.avg_cost <= 0:
+            if p.quantity <= 0 or p.avg_cost <= 0 or p.market_price <= 0:
                 continue
+            active_symbols.add(p.symbol)
+            prior_high = self._high_water_prices.get(p.symbol, p.market_price)
+            high_water = max(prior_high, p.market_price)
+            self._high_water_prices[p.symbol] = high_water
             ret = (p.market_price - p.avg_cost) / p.avg_cost
+            trailing_drawdown = (high_water - p.market_price) / high_water
             if ret <= -self.policies.position.stop_loss_pct:
                 actions.append(
                     {
@@ -152,6 +169,21 @@ class RiskEngine:
                         "symbol": p.symbol,
                         "quantity": p.available,
                         "reason": f"止损：浮亏 {ret:.2%} 触发 {self.policies.position.stop_loss_pct:.0%}",
+                    }
+                )
+            elif (
+                high_water > p.avg_cost
+                and trailing_drawdown >= self.policies.position.trailing_stop_pct
+            ):
+                actions.append(
+                    {
+                        "type": "trailing_stop",
+                        "symbol": p.symbol,
+                        "quantity": p.available,
+                        "reason": (
+                            f"跟踪止损：现价较持仓高点回撤 {trailing_drawdown:.2%}，"
+                            f"触发 {self.policies.position.trailing_stop_pct:.0%}"
+                        ),
                     }
                 )
             elif ret >= self.policies.position.take_profit_pct:
@@ -163,6 +195,8 @@ class RiskEngine:
                         "reason": f"止盈：浮盈 {ret:.2%} 达到 {self.policies.position.take_profit_pct:.0%}",
                     }
                 )
+        for symbol in set(self._high_water_prices) - active_symbols:
+            self._high_water_prices.pop(symbol, None)
         return RiskDecision(passed=True, actions=actions)
 
     # ------------------------------------------------------------------
@@ -172,9 +206,16 @@ class RiskEngine:
     def check_account(self, account: Account, *, ts: datetime) -> RiskDecision:
         equity = account.total_assets
 
+        if self._circuit_broken:
+            return RiskDecision(
+                False,
+                self._circuit_rule or "circuit_breaker",
+                self._circuit_detail or "账户级熔断已触发，禁止开仓或加仓",
+            )
+
         # 当日开盘锚点
-        today = ts.date()
-        if self._today_date != today:
+        today = market_date_from_utc_naive(ts) or market_today()
+        if self._today_date != today or self._open_equity is None:
             self._today_date = today
             self._open_equity = equity
 
@@ -186,32 +227,75 @@ class RiskEngine:
         if self._peak_equity > 0:
             dd = (self._peak_equity - equity) / self._peak_equity
             if float(dd) > self.policies.account.max_drawdown_pct:
-                self._circuit_broken = True
-                return RiskDecision(
+                decision = RiskDecision(
                     False,
                     "max_drawdown",
                     f"账户回撤 {float(dd):.2%} 超过 {self.policies.account.max_drawdown_pct:.0%}，熔断",
                 )
+                self._trip_circuit(decision)
+                return decision
 
         # 当日亏损
         if self._open_equity and self._open_equity > 0:
             day_ret = (equity - self._open_equity) / self._open_equity
             if float(-day_ret) > self.policies.account.daily_loss_limit_pct:
-                self._circuit_broken = True
-                return RiskDecision(
+                decision = RiskDecision(
                     False,
                     "daily_loss_limit",
                     f"当日亏损 {float(-day_ret):.2%} 超过 {self.policies.account.daily_loss_limit_pct:.0%}，熔断",
                 )
+                self._trip_circuit(decision)
+                return decision
 
         return RiskDecision(True)
 
     def reset_daily(self, today: date | None = None) -> None:
         """每日盘前调用，清零当日计数器。熔断状态需要手动 ``resume()``。"""
-        today = today or utcnow().date()
+        today = today or market_today()
         self._orders_today.pop(today, None)
+        self._today_date = today
         self._open_equity = None
 
     def resume(self) -> None:
         """人工解除熔断。注意：实盘下应该非常慎重。"""
         self._circuit_broken = False
+        self._circuit_rule = None
+        self._circuit_detail = None
+
+    def restore_runtime_state(
+        self,
+        *,
+        peak_equity: Decimal = Decimal("0"),
+        open_equity: Decimal | None = None,
+        today: date | None = None,
+        orders_today: int = 0,
+        high_water_prices: dict[str, Decimal] | None = None,
+        circuit_rule: str | None = None,
+        circuit_detail: str | None = None,
+    ) -> None:
+        """恢复不适合写进账户快照表的风控运行态。"""
+        self._peak_equity = max(Decimal("0"), Decimal(str(peak_equity)))
+        self._open_equity = (
+            Decimal(str(open_equity)) if open_equity is not None else None
+        )
+        self._today_date = today
+        self._orders_today = {}
+        if today is not None:
+            self._orders_today[today] = max(0, int(orders_today))
+        self._high_water_prices = {
+            symbol: Decimal(str(price))
+            for symbol, price in (high_water_prices or {}).items()
+            if Decimal(str(price)) > 0
+        }
+        self._circuit_broken = circuit_rule is not None
+        self._circuit_rule = circuit_rule
+        self._circuit_detail = circuit_detail
+
+    def forget_position(self, symbol: str) -> None:
+        """清仓后移除旧一轮持仓的跟踪高点。"""
+        self._high_water_prices.pop(symbol, None)
+
+    def _trip_circuit(self, decision: RiskDecision) -> None:
+        self._circuit_broken = True
+        self._circuit_rule = decision.rule
+        self._circuit_detail = decision.detail

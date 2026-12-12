@@ -7,7 +7,8 @@ from datetime import date, datetime
 
 import pandas as pd
 
-from qtrade.core.time import utcnow
+from qtrade.core.calendar import is_in_trading_session
+from qtrade.core.time import utc_naive_to_market_time, utcnow
 from qtrade.data.schema import AdjustMode, NewsItem
 
 CACHE_QUOTE_SOURCE = "cache_daily_close"
@@ -17,6 +18,22 @@ QUOTE_REJECT_INVALID = "invalid_quote"
 QUOTE_REJECT_FALLBACK = "fallback_quote"
 QUOTE_REJECT_STALE = "stale_quote"
 QUOTE_REJECT_AMBIGUOUS = "ambiguous_quote"
+QUOTE_REJECT_OUTSIDE_SESSION = "outside_trading_session"
+QUOTE_STALE_MISSING_SOURCE_TIMESTAMP = "missing_source_timestamp"
+QUOTE_STALE_SOURCE_TIMESTAMP_FUTURE = "source_timestamp_in_future"
+QUOTE_STALE_SOURCE_TIMESTAMP_OLD = "source_timestamp_stale"
+
+
+def realtime_session_reject_reason(now: datetime | None = None) -> str | None:
+    """实时 paper/live 当前是否允许成交。
+
+    ``now`` 和项目其他实时时间一样，使用 naive UTC；判断前统一转为
+    Asia/Shanghai，避免在 UTC 时间上直接套用 A 股时段。
+    """
+    market_now = utc_naive_to_market_time(now or utcnow())
+    if market_now is None or not is_in_trading_session(market_now):
+        return QUOTE_REJECT_OUTSIDE_SESSION
+    return None
 
 
 @dataclass
@@ -57,6 +74,7 @@ class Quote:
         *,
         max_age_seconds: int = DEFAULT_REALTIME_MAX_QUOTE_AGE_SECONDS,
         now: datetime | None = None,
+        require_trading_session: bool = False,
     ) -> str | None:
         """实时 paper/live 下单前的行情质量拒绝原因。
 
@@ -70,6 +88,8 @@ class Quote:
             return QUOTE_REJECT_AMBIGUOUS
         if self.age_seconds(now) > max_age_seconds:
             return QUOTE_REJECT_STALE
+        if require_trading_session:
+            return realtime_session_reject_reason(now)
         return None
 
     def is_realtime_tradeable(
@@ -77,10 +97,12 @@ class Quote:
         *,
         max_age_seconds: int = DEFAULT_REALTIME_MAX_QUOTE_AGE_SECONDS,
         now: datetime | None = None,
+        require_trading_session: bool = False,
     ) -> bool:
         return self.realtime_reject_reason(
             max_age_seconds=max_age_seconds,
             now=now,
+            require_trading_session=require_trading_session,
         ) is None
 
     def age_seconds(self, now: datetime | None = None) -> float:

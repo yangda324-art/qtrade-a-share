@@ -18,7 +18,12 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from qtrade.core.exceptions import DataError
 from qtrade.core.logging import get_logger
 from qtrade.core.time import utcnow
-from qtrade.data.adapters.base import DataAdapter, Quote
+from qtrade.data.adapters.base import (
+    QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
+    DataAdapter,
+    Quote,
+)
+from qtrade.data.http import akshare_market_data_environment
 from qtrade.data.schema import AdjustMode, NewsItem, normalize_symbol, split_symbol
 
 log = get_logger(__name__)
@@ -53,13 +58,14 @@ class AkshareAdapter(DataAdapter):
         log.debug("akshare fetch | symbol={} | {} → {} | adjust={}", sym, start, end, adjust)
 
         try:
-            df = ak.stock_zh_a_hist(
-                symbol=code,
-                period="daily",
-                start_date=start.strftime("%Y%m%d"),
-                end_date=end.strftime("%Y%m%d"),
-                adjust=_AK_ADJUST[adjust],
-            )
+            with akshare_market_data_environment():
+                df = ak.stock_zh_a_hist(
+                    symbol=code,
+                    period="daily",
+                    start_date=start.strftime("%Y%m%d"),
+                    end_date=end.strftime("%Y%m%d"),
+                    adjust=_AK_ADJUST[adjust],
+                )
         except Exception as e:
             raise DataError(f"akshare fetch failed for {sym}: {e}") from e
 
@@ -115,11 +121,12 @@ class AkshareAdapter(DataAdapter):
         code, _ = split_symbol(sym)
 
         try:
-            df = ak.stock_zh_a_hist(
-                symbol=code, period=period,
-                start_date=start.strftime("%Y%m%d"), end_date=end.strftime("%Y%m%d"),
-                adjust=_AK_ADJUST[adjust],
-            )
+            with akshare_market_data_environment():
+                df = ak.stock_zh_a_hist(
+                    symbol=code, period=period,
+                    start_date=start.strftime("%Y%m%d"), end_date=end.strftime("%Y%m%d"),
+                    adjust=_AK_ADJUST[adjust],
+                )
         except Exception as e:
             raise DataError(f"akshare {period} fetch failed for {sym}: {e}") from e
 
@@ -149,12 +156,13 @@ class AkshareAdapter(DataAdapter):
         period_num = period.replace("min", "")     # "5min" -> "5"
 
         try:
-            df = ak.stock_zh_a_hist_min_em(
-                symbol=code, period=period_num,
-                start_date=start.strftime("%Y-%m-%d %H:%M:%S"),
-                end_date=end.strftime("%Y-%m-%d %H:%M:%S"),
-                adjust=_AK_ADJUST[adjust],
-            )
+            with akshare_market_data_environment():
+                df = ak.stock_zh_a_hist_min_em(
+                    symbol=code, period=period_num,
+                    start_date=start.strftime("%Y-%m-%d %H:%M:%S"),
+                    end_date=end.strftime("%Y-%m-%d %H:%M:%S"),
+                    adjust=_AK_ADJUST[adjust],
+                )
         except Exception as e:
             raise DataError(f"akshare {period} min fetch failed for {sym}: {e}") from e
 
@@ -208,7 +216,8 @@ class AkshareAdapter(DataAdapter):
             raise DataError(f"akshare single quote unavailable: {failure_hint}")
 
         try:
-            df = ak.stock_zh_a_spot_em()
+            with akshare_market_data_environment():
+                df = ak.stock_zh_a_spot_em()
         except Exception as e:
             raise DataError(f"akshare snapshot failed: {e}") from e
 
@@ -244,6 +253,8 @@ class AkshareAdapter(DataAdapter):
                     volume=float(row.get("成交量") or 0) * 100,    # 手 → 股
                     amount=float(row.get("成交额") or 0),
                     ts=ts,
+                    fetched_at=ts,
+                    stale_reason=QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
                     source=self.name,
                 )
             except (TypeError, ValueError) as e:
@@ -253,7 +264,8 @@ class AkshareAdapter(DataAdapter):
     def _fetch_single_quote(self, ak, symbol: str) -> Quote | None:
         """拉单只股票快照。``stock_bid_ask_em`` 返回 item/value 两列。"""
         code, _ = split_symbol(symbol)
-        df = ak.stock_bid_ask_em(symbol=code)
+        with akshare_market_data_environment():
+            df = ak.stock_bid_ask_em(symbol=code)
         if df is None or df.empty:
             return None
 
@@ -272,6 +284,7 @@ class AkshareAdapter(DataAdapter):
         if price <= 0:
             return None
 
+        fetched_at = utcnow()
         return Quote(
             symbol=symbol,
             price=price,
@@ -281,7 +294,9 @@ class AkshareAdapter(DataAdapter):
             prev_close=num("昨收", price),
             volume=num("总手") * 100,
             amount=num("金额"),
-            ts=utcnow(),
+            ts=fetched_at,
+            fetched_at=fetched_at,
+            stale_reason=QUOTE_STALE_MISSING_SOURCE_TIMESTAMP,
             source=self.name,
         )
 
@@ -291,11 +306,12 @@ class AkshareAdapter(DataAdapter):
 
         items: list[NewsItem] = []
         try:
-            if symbol:
-                code, _ = split_symbol(normalize_symbol(symbol))
-                df = ak.stock_news_em(symbol=code)
-            else:
-                df = ak.news_economic_baidu()
+            with akshare_market_data_environment():
+                if symbol:
+                    code, _ = split_symbol(normalize_symbol(symbol))
+                    df = ak.stock_news_em(symbol=code)
+                else:
+                    df = ak.news_economic_baidu()
         except Exception as e:
             log.warning("akshare news fetch failed: {}", e)
             return items

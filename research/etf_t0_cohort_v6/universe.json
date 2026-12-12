@@ -1,0 +1,54 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v5/universe.json",
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "selection": [
+    "优先补美国股票宽基、消费和生物科技，区分香港集中暴露，不重复已归档基准。",
+    "南方标普500替代已排除的513500；只有数据通过同一验收规则才能纳入。",
+    "单纯溢价风险提示或暂停申赎不是二级市场停牌。缺少检索结果不等于证明无停牌。"
+  ],
+  "rule_sources": {
+    "SSE_2026_trading_rules": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+    "SZSE_2026_trading_rules": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020260424690713155663.pdf"
+  },
+  "candidates": [
+    {
+      "symbol": "513650.SH", "name": "南方标普500 ETF", "group": "cross_border_equity",
+      "benchmark": "标普500指数", "listed_on": "2023-04-04",
+      "reason": "在已有道琼斯之外补美股宽基；替代原批未入库的513500，不重复计算。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://etf.sse.com.cn/disclosure/ssenotice/c/5719012.shtml"]
+    },
+    {
+      "symbol": "159529.SZ", "name": "景顺长城标普消费精选 ETF", "group": "cross_border_equity",
+      "benchmark": "标普500消费精选指数", "listed_on": "2024-02-02",
+      "reason": "补美股消费行业，和港股消费组分开；已见到的溢价提示不等于实际停牌。",
+      "t0_evidence": "SZSE cross-border rule and issuer disclosure",
+      "sources": ["https://www.igwfmc.com/main/zxzx/jjgg/lsgg/a/20240202/1065084.html", "https://disc.static.szse.cn/disc/disk03/finalpage/2025-11-29/1af5a7e8-8d53-4609-9505-a43a2ef3edbc.PDF", "https://static.cninfo.com.cn/finalpage/2026-10-19/1225608415.PDF"]
+    },
+    {
+      "symbol": "159502.SZ", "name": "嘉实标普生物科技精选行业 ETF", "group": "cross_border_equity",
+      "benchmark": "标普生物科技精选行业指数", "listed_on": "2024-01-10",
+      "reason": "扩充美国生物科技选样，与此前未入库的纳斯达克生物科技不同。",
+      "t0_evidence": "listing notice",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20240105_605561.html", "https://static.cninfo.com.cn/finalpage/2026-06-11/1225362084.PDF"]
+    },
+    {
+      "symbol": "513910.SH", "name": "华夏中证港股通央企红利 ETF", "group": "cross_border_equity",
+      "benchmark": "中证港股通央企红利指数", "listed_on": "2024-03-04",
+      "reason": "与国新央企红利为相近主题不同指数，分别记录。",
+      "t0_evidence": "SSE cross-border rule and issuer disclosure",
+      "sources": ["https://www.chinaamc.com/upload/Attach/mrbj/78692173020.pdf", "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2025-01-22/513910_20250122_HJFQ.pdf"]
+    }
+  ]
+}

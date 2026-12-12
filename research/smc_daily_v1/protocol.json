@@ -1,0 +1,126 @@
+{
+  "schema": "smc_daily_signal_check_v1",
+  "period": [
+    "2020-01-02",
+    "2022-12-30"
+  ],
+  "budget": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "max_symbols": 10,
+    "max_rows": 15000,
+    "cpu_seconds": 60,
+    "file_mib": 16,
+    "network_calls": 0,
+    "llm_calls": 0
+  },
+  "selection": "Code-first fixed board strata 4/3/2/1, before reading prices",
+  "selected": [
+    {
+      "code": "sh.600020",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sh.600020.parquet",
+      "sha256": "1ea3146a8a29219011dbe68a7df374d54bb2aaf2d02e4e7c1a9a0572c88faa2a",
+      "source_rows": 1212
+    },
+    {
+      "code": "sh.600076",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sh.600076.parquet",
+      "sha256": "34b853330de2a6d7b687f00fdeb52d735e893d7af7d09b966e2955bfe0aef628",
+      "source_rows": 1212
+    },
+    {
+      "code": "sh.600105",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sh.600105.parquet",
+      "sha256": "8c09ce73a9c947cb456c9fff0b2bd2a4afb3db31e1907eced460494cf29bd2d9",
+      "source_rows": 1212
+    },
+    {
+      "code": "sh.600118",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sh.600118.parquet",
+      "sha256": "1d639c8baad2c41306cb0ebf7acfd8a20e6d4d123246cdaeff1df1e276402f02",
+      "source_rows": 1212
+    },
+    {
+      "code": "sz.000006",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sz.000006.parquet",
+      "sha256": "814e5299a43c55768d5de693a882d46cc7da7a43ccfe20d994d49d23da139a6e",
+      "source_rows": 1212
+    },
+    {
+      "code": "sz.000031",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sz.000031.parquet",
+      "sha256": "304cff2925815b726a3066963b2ca2043f240287e5d70960c60f2258672cb4dd",
+      "source_rows": 1212
+    },
+    {
+      "code": "sz.000150",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sz.000150.parquet",
+      "sha256": "b220ed5942ba91ca3f77dc26d8f6dee42791869e8e0c3c21550c8d2af9d0fa47",
+      "source_rows": 833
+    },
+    {
+      "code": "sz.300027",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sz.300027.parquet",
+      "sha256": "c4372ad2f04d653cc94cadf3c6079729c669b5978d28c8e597b0c37e2e36f3f8",
+      "source_rows": 1212
+    },
+    {
+      "code": "sz.300058",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sz.300058.parquet",
+      "sha256": "bbc7035110583a9bfbc52ce966827be180317c3ad370c1dc17ac7458a6f4158c",
+      "source_rows": 1212
+    },
+    {
+      "code": "sh.688037",
+      "path": "research/short_term_reversal_v2/normalization_v1/bars/sh.688037.parquet",
+      "sha256": "17cdf7cef74f42c8d6c816126704dd1fd5765000af68173c89e083af9adda619",
+      "source_rows": 1212
+    }
+  ],
+  "rules": {
+    "minimum_observations": 120,
+    "ma_sessions": 60,
+    "ma_slope_sessions": 5,
+    "weekly_ma_weeks": 20,
+    "amount_sessions": 20,
+    "minimum_amount_cny": 100000000,
+    "sweep_sessions": 20,
+    "atr_sessions": 14,
+    "confirmation_high_sessions": 5,
+    "confirmation_deadline_sessions": 5,
+    "stop_atr_buffer": 0.5,
+    "max_gap_atr": 1.0,
+    "max_stop_fraction": 0.08,
+    "benchmark_filter": true
+  },
+  "source_paths": {
+    "bars": "research/short_term_reversal_v2/normalization_v1/manifest.json",
+    "actions": "research/short_term_reversal_v2/actions_2026-11-06_retry1/manifest.json",
+    "dividends": "research/short_term_reversal_v2/dividends_2026-11-06_retry1/manifest.json",
+    "review": "research/short_term_reversal_v2/action_review_v1.json",
+    "resolution": "research/short_term_reversal_v2/action_resolution_v1.json",
+    "accounting_summary": "research/short_term_reversal_v2/accounting_run_v2/summary.json",
+    "events": "research/short_term_reversal_v2/accounting_run_v2/resolved_events.json",
+    "calendar": "research/short_term_reversal_v2/exchange_calendar.json",
+    "benchmarks": "research/smc_data_probe_v1/review_01/benchmarks.json",
+    "benchmark_review": "research/smc_data_probe_v1/review_01/review.json"
+  },
+  "input_sha256": {
+    "bars": "ea57b6852402528fdeb560b537427f65587e42cc1d0a71c831e8565d5415ede8",
+    "actions": "33f6d591fdca58fdf56ae4a7ad315aeca89b7e668a3606cad6422cbdbd09dbd4",
+    "dividends": "ca58739d10406cc11c4f77d599a4ae770e444d9c71da26314846c3e4d30f9d7e",
+    "review": "223a9df28d77deffaaab7ab7645b435746556d214374b27c48a69e3821ae102c",
+    "resolution": "9afdd059150da9fb6567afcb7fee8290b8cc335899443c7083102a79d51fc3d1",
+    "accounting_summary": "6fbcfb907df6c563fa3bb3174668db27114fc42aa0b80de2cb7df92805f481e0",
+    "events": "ed380f09118b7630ec80b68bd5adf8816dc8b6402256ccf7862b473fb533be00",
+    "calendar": "87ec46ead1d272bdef510aa9117ef7a37d42eb714952fc295253edee3b576e9b",
+    "benchmarks": "32e31685c73b747e2b4ab5f7f7edd16eb21ec501504ce7f764c5a8855491747f",
+    "benchmark_review": "78c559b165a319fb5132ab761788babf55fe5621ef101ad1fc1185ad952c8f91"
+  },
+  "stage": "signal_acceptance_not_performance_backtest",
+  "expanded_collection": false,
+  "read_2025_prices": false,
+  "fundamentals_enabled": false,
+  "industry_enabled": false,
+  "news_sentiment_enabled": false
+}

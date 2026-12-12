@@ -15,6 +15,7 @@ from datetime import datetime
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QComboBox,
     QGridLayout,
     QHBoxLayout,
     QHeaderView,
@@ -29,9 +30,9 @@ from qtrade.core.time import MARKET_TZ
 from qtrade.ui.data_access import (
     equity_curve,
     latest_account_snapshot,
-    latest_active_run,
     latest_positions,
     market_data_quality,
+    monitor_runs,
     paper_run_health,
 )
 from qtrade.ui.theme import (
@@ -85,6 +86,9 @@ def _source_text(sources: list[str]) -> str:
 class DashboardWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._run_selection_explicit = False
+        self._updating_run_combo = False
+        self._run_options: dict[int, dict] = {}
         self._build()
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.refresh)
@@ -103,6 +107,13 @@ class DashboardWidget(QWidget):
         title.setStyleSheet("font-size: 22px; font-weight: 600;")
         header.addWidget(title)
         header.addStretch()
+
+        header.addWidget(QLabel("账户"))
+        self.cbo_run = QComboBox()
+        self.cbo_run.setMinimumWidth(300)
+        self.cbo_run.setMaximumWidth(440)
+        self.cbo_run.currentIndexChanged.connect(self._on_run_changed)
+        header.addWidget(self.cbo_run)
 
         self.lbl_run = QLabel("—")
         self.lbl_run.setProperty("muted", "true")
@@ -140,6 +151,10 @@ class DashboardWidget(QWidget):
         self.lbl_run_health.setWordWrap(True)
         self.lbl_run_health.setStyleSheet(f"color: {TEXT_SECONDARY}; font-size: 12px;")
         quality_card.add(self.lbl_run_health)
+        self.lbl_risk_events = QLabel("—")
+        self.lbl_risk_events.setWordWrap(True)
+        self.lbl_risk_events.setStyleSheet(f"color: {TEXT_SECONDARY}; font-size: 12px;")
+        quality_card.add(self.lbl_risk_events)
         self.lbl_market_quality = QLabel("—")
         self.lbl_market_quality.setWordWrap(True)
         self.lbl_market_quality.setStyleSheet(f"color: {TEXT_SECONDARY}; font-size: 12px;")
@@ -201,7 +216,7 @@ class DashboardWidget(QWidget):
     # ---------------- 刷新 ----------------
 
     def refresh(self):
-        run = latest_active_run()
+        run = self._selected_run()
         if not run:
             self.lbl_run.setText("无活跃 run · 跑一次 qtrade run --once 后再来")
             self.lbl_run_detail.setText(
@@ -212,16 +227,12 @@ class DashboardWidget(QWidget):
             return
 
         run_id = run["run_id"]
-        active = "● running" if run["ended_at"] is None else "○ ended"
-        active_color = "#52c285" if run["ended_at"] is None else TEXT_MUTED
-        self.lbl_run.setText(
-            f"<span style='color:{active_color};'>{active}</span> · "
-            f"<span style='color:{TEXT_SECONDARY};'>#{run_id} {run['strategy_id']} ({run['mode']})</span>"
-        )
+        health = paper_run_health(run_id, tick_limit=20, order_limit=50)
+        self._set_run_header(run, health)
 
         snap = latest_account_snapshot(run_id)
         if snap:
-            self._set_run_detail(run, snap)
+            self._set_run_detail(run, snap, health)
             self.card_total.set_value(_money(snap["total_assets"]))
             self.card_cash.set_value(_money(snap["cash"]))
             self.card_market.set_value(_money(snap["market_value"]))
@@ -233,8 +244,12 @@ class DashboardWidget(QWidget):
 
         positions = latest_positions(run_id)
         self.card_pos.set_value(str(len(positions)))
-        self._set_run_health(run_id)
-        self._set_market_quality(run_id)
+        self._set_run_health(health)
+        self._set_market_quality(
+            run_id,
+            is_manual=run.get("kind") == "manual",
+            runtime_state=health.get("runtime_state"),
+        )
 
         # ---- 持仓表 ----
         self.tbl.setRowCount(len(positions))
@@ -274,6 +289,48 @@ class DashboardWidget(QWidget):
             else:
                 self._clear_equity_plot()
 
+    def _selected_run(self) -> dict:
+        runs = monitor_runs(limit=50)
+        current_id = self.cbo_run.currentData()
+        available_ids = {run["run_id"] for run in runs}
+        keep_current = self._run_selection_explicit and current_id in available_ids
+        target_id = current_id if keep_current else (runs[0]["run_id"] if runs else None)
+        if self._run_selection_explicit and current_id not in available_ids:
+            self._run_selection_explicit = False
+
+        self._run_options = {run["run_id"]: run for run in runs}
+        self._updating_run_combo = True
+        self.cbo_run.blockSignals(True)
+        self.cbo_run.clear()
+        if not runs:
+            self.cbo_run.addItem("无可用账户", None)
+        for run in runs:
+            kind = "手动" if run.get("kind") == "manual" else "自动"
+            state = (
+                "账户"
+                if run.get("kind") == "manual" and run.get("ended_at") is None
+                else "未结束" if run.get("ended_at") is None
+                else "已结束"
+            )
+            self.cbo_run.addItem(
+                f"#{run['run_id']} {run['strategy_id']} · {kind} · {state}",
+                run["run_id"],
+            )
+        if target_id is not None:
+            target_index = self.cbo_run.findData(target_id)
+            if target_index >= 0:
+                self.cbo_run.setCurrentIndex(target_index)
+        self.cbo_run.setEnabled(bool(runs))
+        self.cbo_run.blockSignals(False)
+        self._updating_run_combo = False
+        return self._run_options.get(target_id, {})
+
+    def _on_run_changed(self, _index: int) -> None:
+        if self._updating_run_combo:
+            return
+        self._run_selection_explicit = True
+        self.refresh()
+
     def _clear_account_display(self) -> None:
         self._clear_metric_cards()
         self.tbl.setRowCount(0)
@@ -281,12 +338,40 @@ class DashboardWidget(QWidget):
         self._clear_run_health()
         self._clear_market_quality()
 
-    def _set_run_detail(self, run: dict, snap: dict) -> None:
+    def _set_run_header(self, run: dict, health: dict) -> None:
+        runtime_state = health.get("runtime_state") or (
+            "ENDED" if run.get("ended_at") else "UNKNOWN"
+        )
+        state_text, state_color = {
+            "RUNNING": ("● tick 正常", "#52c285"),
+            "WAITING_TICK": ("◐ 等待首个 tick", "#caa14a"),
+            "NO_TICK": ("△ 未检测到 tick", "#caa14a"),
+            "STALE": ("△ tick 已停滞", "#caa14a"),
+            "STALLED": ("△ 进程在线，tick 停滞", "#caa14a"),
+            "PROCESS_OFFLINE": ("● 后台进程未运行", "#d04949"),
+            "MARKET_CLOSED": ("○ 休市待机", TEXT_MUTED),
+            "MANUAL_ACCOUNT": ("○ 手动账户", ACCENT),
+            "ENDED": ("○ 已结束", TEXT_MUTED),
+        }.get(runtime_state, ("○ 状态未知", TEXT_MUTED))
+        kind = "手动" if run.get("kind") == "manual" else "自动"
+        self.lbl_run.setText(
+            f"<span style='color:{state_color};'>{state_text}</span> · "
+            f"<span style='color:{TEXT_SECONDARY};'>"
+            f"#{run['run_id']} {run['strategy_id']} · {kind} ({run['mode']})</span>"
+        )
+
+    def _set_run_detail(self, run: dict, snap: dict, health: dict) -> None:
         started = _fmt_dt(run.get("started_at"))
         snap_ts = snap.get("ts")
         snap_age = _seconds_since(snap_ts)
         if snap_age is None:
             freshness = "快照时间未知"
+            color = TEXT_MUTED
+        elif run.get("kind") == "manual":
+            freshness = f"账户快照 {_age_text(snap_age)} 前"
+            color = TEXT_MUTED
+        elif health.get("runtime_state") == "MARKET_CLOSED":
+            freshness = f"最近快照 {_age_text(snap_age)} 前"
             color = TEXT_MUTED
         elif snap_age > SNAPSHOT_STALE_SECONDS and run.get("ended_at") is None:
             freshness = f"最近快照 {_age_text(snap_age)} 前，后台可能未持续 tick"
@@ -296,8 +381,10 @@ class DashboardWidget(QWidget):
             color = "#52c285" if run.get("ended_at") is None else TEXT_MUTED
 
         end_note = f" · 已结束 {_fmt_dt(run.get('ended_at'))}" if run.get("ended_at") else ""
+        runtime_note = health.get("runtime_text") or "状态未知"
         self.lbl_run_detail.setText(
             f"开始 {started}{end_note} · <span style='color:{color};'>{freshness}</span>"
+            f" · {runtime_note}"
         )
 
     def _clear_metric_cards(self) -> None:
@@ -311,7 +398,16 @@ class DashboardWidget(QWidget):
         ):
             card.set_value("—")
 
-    def _set_market_quality(self, run_id: int) -> None:
+    def _set_market_quality(
+        self,
+        run_id: int,
+        *,
+        is_manual: bool = False,
+        runtime_state: str | None = None,
+    ) -> None:
+        if is_manual:
+            self._clear_market_quality("手动模拟账户按需获取行情，不运行自动策略 tick。")
+            return
         quality = market_data_quality(run_id, limit=20)
         if not quality:
             self._clear_market_quality("暂无 tick 日志；启动模拟盘后这里会显示行情源质量。")
@@ -324,7 +420,19 @@ class DashboardWidget(QWidget):
         fallback = quality["latest_fallback_quotes"]
         ratio = quality["tradeable_ratio"]
 
-        if latest_total == 0:
+        if runtime_state == "PROCESS_OFFLINE":
+            status = "进程离线，最近行情仅供复盘"
+            color = "#d04949"
+        elif runtime_state in {"STALE", "STALLED"}:
+            status = "行情更新已停滞"
+            color = "#caa14a"
+        elif runtime_state in {"WAITING_TICK", "NO_TICK"}:
+            status = "等待实时行情"
+            color = "#caa14a"
+        elif runtime_state == "MARKET_CLOSED":
+            status = "休市，仅展示最近记录"
+            color = TEXT_MUTED
+        elif latest_total == 0:
             status = "无行情"
             color = "#caa14a"
         elif latest_tradeable == latest_total and fallback == 0:
@@ -346,8 +454,7 @@ class DashboardWidget(QWidget):
             f" · 跳过原因：{reasons}"
         )
 
-    def _set_run_health(self, run_id: int) -> None:
-        health = paper_run_health(run_id, tick_limit=20, order_limit=50)
+    def _set_run_health(self, health: dict) -> None:
         if not health:
             self._clear_run_health("健康状态读取失败")
             return
@@ -359,11 +466,52 @@ class DashboardWidget(QWidget):
             "muted": TEXT_MUTED,
         }.get(health.get("severity"), TEXT_MUTED)
 
+        reason = health.get("latest_reason") or "-"
+        reason_part = "原因：无" if reason == "-" else f"原因：{reason}"
+        if health.get("runtime_state") == "MANUAL_ACCOUNT":
+            self.lbl_run_health.setText(
+                f"<span style='color:{color}; font-weight:600;'>"
+                f"{health['status_text']}</span>"
+                f" · 挂单 {health['open_order_count']}"
+                f" · 近 {health['recent_order_count']} 单"
+                f"（成 {health['filled_order_count']} / 拒 {health['rejected_order_count']}）"
+                f" · {reason_part}"
+            )
+            self._set_risk_events(health.get("risk_events") or [])
+            return
+
         tick_age = health.get("latest_tick_age_seconds")
         tick_text = f"最近 tick {_age_text(tick_age)} 前" if tick_age is not None else "暂无 tick"
         sources = _source_text(health.get("latest_quote_sources") or [])
-        reason = health.get("latest_reason") or "-"
-        reason_part = "原因：无" if reason == "-" else f"原因：{reason}"
+        if health.get("runtime_state") in {
+            "PROCESS_OFFLINE",
+            "STALE",
+            "STALLED",
+            "WAITING_TICK",
+            "NO_TICK",
+        }:
+            self.lbl_run_health.setText(
+                f"<span style='color:{color}; font-weight:600;'>"
+                f"{health['status_text']}</span>"
+                f" · {tick_text}"
+                f" · 最近行情 {health['latest_tradeable_quotes']}/{health['latest_quotes_count']}"
+                f" · 源 {sources}"
+                f" · 挂单 {health['open_order_count']}"
+                f" · {reason_part}"
+            )
+            self._set_risk_events(health.get("risk_events") or [])
+            return
+        if health.get("runtime_state") == "MARKET_CLOSED":
+            self.lbl_run_health.setText(
+                f"<span style='color:{color}; font-weight:600;'>"
+                f"{health['status_text']}</span>"
+                f" · {tick_text}"
+                f" · 最近行情 {health['latest_tradeable_quotes']}/{health['latest_quotes_count']}"
+                f" · 源 {sources}"
+                f" · 挂单 {health['open_order_count']}"
+            )
+            self._set_risk_events(health.get("risk_events") or [])
+            return
 
         self.lbl_run_health.setText(
             f"<span style='color:{color}; font-weight:600;'>{health['status_text']}</span>"
@@ -376,9 +524,33 @@ class DashboardWidget(QWidget):
             f" · 风控 {health['risk_rejected_total']}"
             f" · {reason_part}"
         )
+        self._set_risk_events(health.get("risk_events") or [])
+
+    def _set_risk_events(self, events: list[dict]) -> None:
+        if not events:
+            self.lbl_risk_events.setText(
+                f"<span style='color:{TEXT_MUTED};'>风险事件 · 近期无触发</span>"
+            )
+            return
+        latest = events[0]
+        color = {
+            "error": "#d04949",
+            "warning": "#caa14a",
+            "info": "#52c285",
+        }.get(latest.get("severity"), TEXT_MUTED)
+        chunks = []
+        for event in events[:3]:
+            ts = event.get("ts")
+            time_text = ts.strftime("%H:%M:%S") if ts else "-"
+            chunks.append(f"{time_text} {event.get('summary') or event.get('label') or '-'}")
+        self.lbl_risk_events.setText(
+            f"<span style='color:{color}; font-weight:600;'>风险事件</span>"
+            f" · {' | '.join(chunks)}"
+        )
 
     def _clear_run_health(self, text: str = "—") -> None:
         self.lbl_run_health.setText(text)
+        self.lbl_risk_events.setText("—")
 
     def _clear_market_quality(self, text: str = "—") -> None:
         self.lbl_market_quality.setText(text)

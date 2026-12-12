@@ -1,0 +1,112 @@
+{
+  "schema": "etf_t0_research_candidate_screen_v1",
+  "status": "documentary_screen_only",
+  "previous_universe": "research/etf_t0_cohort_v16/universe.json",
+  "selection": [
+    "继续为零个合格代表的指数试采，按已通过代表的精确指数去重，不求同类产品数量。",
+    "排除已公告的窗口内二级市场停牌；复制原分钟线覆盖与价量验收门槛。"
+  ],
+  "rule_sources": {
+    "SZSE_fund_day_turnover": "https://www.szse.cn/www/investor/warning/t20210104_584079.html",
+    "SZSE_fund_list": "https://fund.szse.cn/marketdata/fundslist/index.html",
+    "SSE_ETF_day_turnover": "https://www.sse.com.cn/assortment/fund/etf/question/c/c_20240118_5734755.shtml",
+    "SSE_ETF_scale": "https://www.sse.com.cn/assortment/fund/etf/list/scale/"
+  },
+  "target_minutes": {
+    "provider": "BaoStock",
+    "start_date": "2026-01-05",
+    "end_date": "2026-11-20",
+    "frequency": "5min",
+    "adjustflag": "3",
+    "expected_sessions": 213,
+    "expected_bars_per_session": 48,
+    "status": "not_requested"
+  },
+  "candidates": [
+    {
+      "symbol": "159366.SZ",
+      "name": "永赢中证港股通医疗主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通医疗主题指数",
+      "listed_on": "2025-04-14",
+      "reason": "尚无通过的中证港股通医疗主题指数代表。",
+      "t0_evidence": "SZSE cross-border ETF rule and issuer disclosure of Hong Kong Connect index.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-02-02/1224957562.PDF"]
+    },
+    {
+      "symbol": "159121.SZ",
+      "name": "易方达恒生港股通汽车主题 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生港股通汽车主题指数",
+      "listed_on": "2025-11-24",
+      "reason": "补未覆盖的恒生汽车主题，与中证汽车产业主题不是同一指数。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/disclosure/notice/fund/t20251119_617320.html"]
+    },
+    {
+      "symbol": "159333.SZ",
+      "name": "万家中证港股通央企红利 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通央企红利指数",
+      "listed_on": "2024-09-03",
+      "reason": "为未有合格代表的中证港股通央企红利指数补试。",
+      "t0_evidence": "The exchange listing announcement explicitly confirms day turnover.",
+      "sources": ["https://www.szse.cn/disclosure/notice/t20240829_609112.html"]
+    },
+    {
+      "symbol": "520820.SH",
+      "name": "汇添富恒指港股通 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒指港股通指数",
+      "listed_on": "2025-12-15",
+      "reason": "补试无合格代表的恒生指数港股通子集，不等同完整恒生指数。",
+      "t0_evidence": "SSE cross-border ETF classification and issuer product disclosure.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-05-22/520820_20260522_Q79R.pdf"]
+    },
+    {
+      "symbol": "159712.SZ",
+      "name": "国泰中证港股通 50 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "中证港股通50指数",
+      "listed_on": "2021-11-11",
+      "reason": "补试此前未有合格代表的中证港股通 50 指数。",
+      "t0_evidence": "SZSE cross-border ETF rule plus official issuer disclosures.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2026-02-02/1224957588.PDF"]
+    },
+    {
+      "symbol": "159600.SZ",
+      "name": "嘉实中证 AAA 科技创新公司债 ETF",
+      "group": "bond_control",
+      "benchmark": "中证AAA科技创新公司债指数",
+      "listed_on": "2025-07-17",
+      "reason": "尝试未有合格代表的跨交易所 AAA 科创债指数；有更早上市且较多份额的深市产品。",
+      "t0_evidence": "SZSE bond ETF day-turnover rule and official issuer classification.",
+      "sources": ["https://static.cninfo.com.cn/finalpage/2025-07-22/1224237144.PDF"]
+    },
+    {
+      "symbol": "520620.SH",
+      "name": "嘉实恒生消费 ETF",
+      "group": "cross_border_equity",
+      "benchmark": "恒生消费指数",
+      "benchmark_id": "HSCGSI",
+      "listed_on": "2025-08-19",
+      "reason": "本轮深市同指数产品未通过，为仍空缺的恒生消费试沪市代表。",
+      "t0_evidence": "SSE cross-border ETF classification and issuer product disclosure.",
+      "sources": ["https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-01-23/520620_20260123_M1QB.pdf", "https://www.sse.com.cn/disclosure/announcement/general/jjzssgg/c/c_20250819_10788887.shtml"]
+    }
+  ],
+  "new_documentary_exclusions": [
+    {
+      "symbol": "159100.SZ",
+      "date": "2026-01-30",
+      "reason": "深圳的巴西伊博维斯帕 ETF 也于开市至 10:30 停牌。",
+      "source": "https://static.cninfo.com.cn/finalpage/2026-01-30/1224955713.PDF"
+    },
+    {
+      "symbol": "159687.SZ",
+      "date": "2026-06-23",
+      "reason": "富时亚太精选 ETF 开市至 10:30 停牌。",
+      "source": "https://www.southernfund.com/main/files/2026/06/22/210273966612.pdf"
+    }
+  ]
+}

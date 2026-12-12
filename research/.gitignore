@@ -1,0 +1,24 @@
+# Keep raw provider responses, local evidence and run artifacts off GitHub.
+*.gz
+*.pdf
+*.png
+*.html
+*.csv
+*.log
+*.jsonl
+*.json
+
+# Publish research definitions, not the generated output of each run.
+!/*/protocol.json
+!/*/continuation_*/protocol.json
+!/*/*_protocol*.json
+!/etf_t0_cohort_*/universe.json
+!/*/exchange_calendar.json
+!/short_term_reversal/plan.json
+!/short_term_reversal/action_reviews.json
+!/short_term_reversal_v2/*_review_v1.json
+!/short_term_reversal_v2/action_resolution_v1.json
+!/smc_expansion_v1/cohort.json
+!/smc_expansion_v1/collection_extension_01.json
+!/smc_expansion_v1/reviewed_notices_01.json
+!/*/review_inputs.json

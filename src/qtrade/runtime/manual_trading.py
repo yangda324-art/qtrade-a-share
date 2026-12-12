@@ -10,6 +10,7 @@ UI 手动买卖不能直接改数据库或持仓，必须走和自动策略相�
 from __future__ import annotations
 
 import uuid
+from contextlib import nullcontext
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -19,7 +20,11 @@ from sqlalchemy import desc, select
 from qtrade.core.config import get_settings
 from qtrade.core.exceptions import DataError, QtradeError, RiskRejected
 from qtrade.core.time import market_date_from_utc_naive, market_today, utcnow
-from qtrade.data.adapters.base import Quote
+from qtrade.data.adapters.base import (
+    QUOTE_REJECT_OUTSIDE_SESSION,
+    Quote,
+    realtime_session_reject_reason,
+)
 from qtrade.data.loader import DataLoader, get_loader
 from qtrade.data.schema import normalize_symbol
 from qtrade.execution.broker.paper import PaperBroker
@@ -35,6 +40,8 @@ from qtrade.persistence.models import (
 )
 from qtrade.risk.engine import RiskEngine
 from qtrade.risk.policies import RiskPolicies, load_risk_policies
+from qtrade.runtime.order_lifecycle import expire_day_limit_orders
+from qtrade.runtime.run_lock import RunProcessLock
 from qtrade.runtime.state import RunSession, StateManager
 
 MANUAL_STRATEGY_ID = "manual_paper"
@@ -78,6 +85,8 @@ class ManualTradingService:
         state: StateManager | None = None,
         max_quote_age_seconds: int | None = None,
         max_price_deviation_bps: int | None = None,
+        enforce_trading_session: bool = True,
+        enforce_single_process: bool = True,
     ) -> None:
         realtime_cfg = get_settings().trading.realtime
         self.initial_cash = initial_cash
@@ -95,6 +104,8 @@ class ManualTradingService:
             if max_price_deviation_bps is not None
             else realtime_cfg.max_price_deviation_bps
         )
+        self.enforce_trading_session = enforce_trading_session
+        self.enforce_single_process = enforce_single_process
 
     def get_quote(self, symbol: str) -> Quote:
         """获取单只股票最新快照。"""
@@ -152,12 +163,35 @@ class ManualTradingService:
         expected_price: float | Decimal | None = None,
     ) -> ManualOrderResult:
         """提交手动模拟订单。"""
+        with self._mutation_lock():
+            return self._place_order_unlocked(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+                order_type=order_type,
+                limit_price=limit_price,
+                expected_price=expected_price,
+            )
+
+    def _place_order_unlocked(
+        self,
+        *,
+        symbol: str,
+        side: str,
+        quantity: int,
+        order_type: str | OrderType,
+        limit_price: float | Decimal | None,
+        expected_price: float | Decimal | None,
+    ) -> ManualOrderResult:
         if quantity <= 0:
             raise QtradeError("quantity must be positive")
 
         sym = normalize_symbol(symbol)
         side_enum = OrderSide(side.upper())
         type_enum = order_type if isinstance(order_type, OrderType) else OrderType(order_type.upper())
+        session_reason = realtime_session_reject_reason() if self.enforce_trading_session else None
+        if session_reason is not None:
+            raise DataError(self._quote_reject_message(sym, session_reason, order_type=type_enum))
 
         if type_enum == OrderType.LIMIT:
             return self._place_limit_order(
@@ -189,9 +223,10 @@ class ManualTradingService:
         )
         self._settle_overnight_t1(session)
         broker = PaperBroker(account=session.account)
+        self._expire_day_orders(session)
 
         quote = self.get_quote(symbol)
-        reject_reason = quote.realtime_reject_reason(max_age_seconds=self.max_quote_age_seconds)
+        reject_reason = self._realtime_reject_reason(quote)
         if reject_reason is not None:
             raise DataError(self._quote_reject_message(symbol, reject_reason, order_type=OrderType.MARKET))
         self._check_expected_price(symbol=symbol, quote=quote, expected_price=expected_price)
@@ -230,24 +265,31 @@ class ManualTradingService:
         )
         self._settle_overnight_t1(session)
         broker = PaperBroker(account=session.account)
+        self._expire_day_orders(session)
 
         quote = self.get_quote(symbol)
-        quote_reject_reason = quote.realtime_reject_reason(max_age_seconds=self.max_quote_age_seconds)
-        if quote_reject_reason is None:
-            broker.update_market({symbol: quote.price})
+        quote_reject_reason = self._realtime_reject_reason(quote)
+        if quote_reject_reason is not None:
+            raise DataError(self._quote_reject_message(symbol, quote_reject_reason, order_type=OrderType.LIMIT))
+        broker.update_market({symbol: quote.price})
 
+        marketable = self._is_marketable_limit(side=side, limit_price=limit_price, quote=quote)
+        execution_price = self._execution_price(
+            side=side,
+            limit_price=limit_price,
+            market_price=Decimal(str(quote.price)),
+        )
         decision = self.risk.check_pre_trade(
             symbol=symbol,
             side=side.value,
             quantity=quantity,
-            price=float(limit_price),
+            price=float(execution_price if marketable else limit_price),
             account=session.account,
         )
         if not decision.passed:
             raise RiskRejected("risk_check", decision.detail or "rejected")
 
-        marketable = self._is_marketable_limit(side=side, limit_price=limit_price, quote=quote)
-        if marketable and quote_reject_reason is None:
+        if marketable:
             self._check_expected_price(symbol=symbol, quote=quote, expected_price=expected_price)
             client_order_id = self._new_client_order_id()
             res = broker.execute_order_at_price(
@@ -255,7 +297,7 @@ class ManualTradingService:
                 symbol=symbol,
                 side=side,
                 quantity=quantity,
-                price=limit_price,
+                price=execution_price,
             )
             order = self._write_order(
                 run=session,
@@ -329,22 +371,28 @@ class ManualTradingService:
 
         只用真实行情源触发成交；如果行情是 ``cache_daily_close``，只展示价格，不制造假成交。
         """
-        init_db()
-        pending = self._pending_limit_orders()
-        if not pending:
-            return []
+        with self._mutation_lock():
+            return self._match_open_limit_orders_unlocked()
 
+    def _match_open_limit_orders_unlocked(self) -> list[ManualOrderResult]:
+        if self.enforce_trading_session and realtime_session_reject_reason() is not None:
+            return []
+        init_db()
         session = self.state.load_or_create(
             initial_cash=self.initial_cash,
             config={"source": "manual_ui"},
         )
         self._settle_overnight_t1(session)
+        self._expire_day_orders(session)
+        pending = self._pending_limit_orders(run_id=session.run_id)
+        if not pending:
+            return []
 
         symbols = sorted({o["symbol"] for o in pending})
         quotes = self.loader.get_quotes(symbols)
         live_quotes = {
             sym: q for sym, q in quotes.items()
-            if q.is_realtime_tradeable(max_age_seconds=self.max_quote_age_seconds)
+            if self._realtime_reject_reason(q) is None
         }
         if not live_quotes:
             return []
@@ -362,18 +410,43 @@ class ManualTradingService:
             if not self._is_marketable_limit(side=side, limit_price=limit_price, quote=quote):
                 continue
 
-            if side == OrderSide.BUY:
-                session.account.unfreeze(
-                    self._buy_reserve(
-                        broker=broker,
-                        symbol=row["symbol"],
-                        quantity=row["quantity"],
-                        price=limit_price,
-                    )
+            reserved_cash = (
+                self._buy_reserve(
+                    broker=broker,
+                    symbol=row["symbol"],
+                    quantity=row["quantity"],
+                    price=limit_price,
                 )
-            else:
-                pos = session.account.positions.get(row["symbol"])
-                pos.available = min(pos.quantity, pos.available + row["quantity"])
+                if side == OrderSide.BUY
+                else Decimal("0")
+            )
+            self._release_limit_reserve(
+                run=session,
+                symbol=row["symbol"],
+                side=side,
+                quantity=row["quantity"],
+                reserved_cash=reserved_cash,
+            )
+            execution_price = self._execution_price(
+                side=side,
+                limit_price=limit_price,
+                market_price=Decimal(str(quote.price)),
+            )
+            final_decision = self.risk.check_pre_trade(
+                symbol=row["symbol"],
+                side=side.value,
+                quantity=row["quantity"],
+                price=float(execution_price),
+                account=session.account,
+                record_order=False,
+            )
+            if not final_decision.passed:
+                order = self._reject_open_limit_order(
+                    order_id=row["id"],
+                    reason=f"final risk rejected: {final_decision.detail or 'rejected'}",
+                )
+                results.append(self._result_from_order(order, quote=quote, run=session))
+                continue
 
             res = broker.execute_order_at_price(
                 broker_order_id=row["broker_order_id"],
@@ -381,7 +454,7 @@ class ManualTradingService:
                 symbol=row["symbol"],
                 side=side,
                 quantity=row["quantity"],
-                price=limit_price,
+                price=execution_price,
             )
             order = self._update_order_from_broker_result(order_id=row["id"], result=res)
             results.append(self._result_from_order(order, quote=quote, run=session))
@@ -392,16 +465,20 @@ class ManualTradingService:
 
     def cancel_order(self, order_id: int) -> ManualOrderResult:
         """撤销一笔手动限价挂单。"""
-        init_db()
-        row = self._get_open_limit_order(order_id)
-        if row is None:
-            raise QtradeError("只能撤销未成交的手动限价挂单")
+        with self._mutation_lock():
+            return self._cancel_order_unlocked(order_id)
 
+    def _cancel_order_unlocked(self, order_id: int) -> ManualOrderResult:
+        init_db()
         session = self.state.load_or_create(
             initial_cash=self.initial_cash,
             config={"source": "manual_ui"},
         )
         broker = PaperBroker(account=session.account)
+        self._expire_day_orders(session)
+        row = self._get_open_limit_order(order_id, run_id=session.run_id)
+        if row is None:
+            raise QtradeError("只能撤销当前 run 未成交的手动限价挂单")
 
         side = OrderSide(row["side"])
         limit_price = Decimal(str(row["limit_price"]))
@@ -427,6 +504,11 @@ class ManualTradingService:
         self.state.snapshot(session)
         quote = self._quote_from_limit(row)
         return self._result_from_order(saved, quote=quote, run=session)
+
+    def _mutation_lock(self):
+        if not self.enforce_single_process:
+            return nullcontext()
+        return RunProcessLock(strategy_id=self.state.strategy_id, mode=self.state.mode)
 
     def _result_from_order(
         self,
@@ -487,6 +569,26 @@ class ManualTradingService:
                 changed = True
         if changed:
             self.state.snapshot(session)
+
+    def _expire_day_orders(
+        self,
+        session: RunSession,
+        *,
+        force: bool = False,
+        reason: str = "DAY order expired",
+    ) -> list[OrderRecord]:
+        broker = PaperBroker(account=session.account)
+        expired = expire_day_limit_orders(
+            run_id=session.run_id,
+            strategy_id=MANUAL_STRATEGY_ID,
+            account=session.account,
+            fee_model=broker.fee_model,
+            force=force,
+            reason=reason,
+        )
+        if expired:
+            self.state.snapshot(session)
+        return expired
 
     def _reserve_limit_order(
         self,
@@ -606,10 +708,11 @@ class ManualTradingService:
             s.flush()
             return s.get(OrderRecord, order_id)
 
-    def _pending_limit_orders(self) -> list[dict[str, Any]]:
+    def _pending_limit_orders(self, *, run_id: int) -> list[dict[str, Any]]:
         with session_scope() as s:
             rows = s.scalars(
                 select(OrderRecord).where(
+                    OrderRecord.run_id == run_id,
                     OrderRecord.strategy_id == MANUAL_STRATEGY_ID,
                     OrderRecord.order_type == OrderType.LIMIT,
                     OrderRecord.status == OrderStatus.SUBMITTED,
@@ -617,17 +720,27 @@ class ManualTradingService:
             ).all()
             return [self._order_row(o) for o in rows]
 
-    def _get_open_limit_order(self, order_id: int) -> dict[str, Any] | None:
+    def _get_open_limit_order(self, order_id: int, *, run_id: int) -> dict[str, Any] | None:
         with session_scope() as s:
             order = s.get(OrderRecord, order_id)
             if (
                 order is None
+                or order.run_id != run_id
                 or order.strategy_id != MANUAL_STRATEGY_ID
                 or order.order_type != OrderType.LIMIT
                 or order.status != OrderStatus.SUBMITTED
             ):
                 return None
             return self._order_row(order)
+
+    @staticmethod
+    def _reject_open_limit_order(*, order_id: int, reason: str) -> OrderRecord:
+        with session_scope() as s:
+            order = s.get(OrderRecord, order_id)
+            order.status = OrderStatus.REJECTED
+            order.reject_reason = reason
+            s.flush()
+            return s.get(OrderRecord, order_id)
 
     @staticmethod
     def _order_row(order: OrderRecord) -> dict[str, Any]:
@@ -671,6 +784,8 @@ class ManualTradingService:
     @staticmethod
     def _quote_reject_message(symbol: str, reason: str, *, order_type: OrderType) -> str:
         action = "市价模拟成交" if order_type == OrderType.MARKET else "实时模拟成交"
+        if reason == QUOTE_REJECT_OUTSIDE_SESSION:
+            return f"{symbol} 当前不在 A 股交易时段，不能进行{action}"
         if reason == "fallback_quote":
             return f"{symbol} 实时行情不可用，缓存价不能用于{action}"
         if reason == "stale_quote":
@@ -678,6 +793,12 @@ class ManualTradingService:
         if reason == "invalid_quote":
             return f"{symbol} 行情价格无效，不能用于{action}"
         return f"{symbol} 行情状态不明确（{reason}），不能用于{action}"
+
+    def _realtime_reject_reason(self, quote: Quote) -> str | None:
+        return quote.realtime_reject_reason(
+            max_age_seconds=self.max_quote_age_seconds,
+            require_trading_session=self.enforce_trading_session,
+        )
 
     @staticmethod
     def _normalize_limit_price(limit_price: float | Decimal | None) -> Decimal:
@@ -694,6 +815,12 @@ class ManualTradingService:
         if side == OrderSide.BUY:
             return price <= limit_price
         return price >= limit_price
+
+    @staticmethod
+    def _execution_price(*, side: OrderSide, limit_price: Decimal, market_price: Decimal) -> Decimal:
+        if side == OrderSide.BUY:
+            return min(limit_price, market_price)
+        return max(limit_price, market_price)
 
     @staticmethod
     def _buy_reserve(

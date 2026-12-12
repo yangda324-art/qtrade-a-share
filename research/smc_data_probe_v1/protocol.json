@@ -1,0 +1,29 @@
+{
+  "schema": "smc_data_probe_protocol_v1",
+  "purpose": "Small data reliability probe only; no strategy, model or broker calls",
+  "benchmarks": ["sh000300", "sh000905"],
+  "benchmark_names": ["CSI 300", "CSI 500"],
+  "benchmark_period": ["2020-01-01", "2024-12-31"],
+  "sample_codes": ["sh600020", "sz000006", "sz300027"],
+  "selection": "Smallest security code in each existing SH Main Board, SZ Main Board/former SME, ChiNext stratum; no performance screening",
+  "cohort": "research/short_term_reversal_v2/bundle_2026-11-05_retry1/cohort.json",
+  "calendar": "research/short_term_reversal_v2/exchange_calendar.json",
+  "financial_period_end": "2023-12-31",
+  "financial_statement": "consolidated income statement, Sina lrb; disclosure-date and revision sample, not full fundamental coverage",
+  "financial_raw_scope": "Provider returns a bounded page of statement history, possibly including later periods; inspect only 2023-12-31; later periods are quarantined and must not be joined to features",
+  "industry_query_period": ["1990-01-01", "2024-12-31"],
+  "industry_scope": "CNINFO classification changes; retain taxonomy codes and latest flags, never treat VARYDATE as verified publication time",
+  "sources": {
+    "index_primary": "AkShare 1.18.59 stock_zh_index_daily_em underlying public endpoint; unadjusted index points",
+    "index_crosscheck_or_fallback": "AkShare 1.18.59 stock_zh_index_daily_tx underlying public endpoint; restricted 2020-2021, 2022-2023, 2024 windows; accept day only, not qfqday; retain activity as unverified vendor units",
+    "financial": "AkShare 1.18.59 stock_financial_report_sina underlying endpoint, num=40",
+    "industry": "AkShare 1.18.59 stock_industry_change_cninfo underlying endpoint and installed public client header code",
+    "issuer_report_copies": {
+      "sh600020": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=9955861&stockid=600020",
+      "sz000006": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10122355&stockid=000006",
+      "sz300027": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10175417&stockid=300027"
+    }
+  },
+  "limits": {"workers": 1, "http_requests": 20, "request_wall_seconds": 30, "batch_wall_seconds": 300, "response_bytes": 2097152, "batch_bytes": 20971520, "accepted_rows": 10000, "stop_after_consecutive_failures": 3},
+  "policy": {"overwrite_existing": false, "auto_upgrade": false, "paid_llm_calls": false, "strategy_execution": false, "real_orders": false, "write_application_data": false, "missing_data_is_neutral": false, "benchmark_2025_prices": false}
+}
