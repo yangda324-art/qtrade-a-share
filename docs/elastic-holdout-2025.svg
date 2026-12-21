@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 390" width="1080" height="390" role="img" aria-labelledby="title desc">
+  <title id="title">2025 historical simulation: cumulative net returns at month-end</title>
+  <desc id="desc">Both accounts start at zero percent. The Elastic Net account ends at 19.94 percent and OLS at 8.99 percent. Values between monthly observations are not shown.</desc>
+  <rect width="1080" height="390" fill="#ffffff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172d39">
+    <text x="76" y="34" font-size="21" font-weight="bold">Cumulative net return</text>
+    <text x="1048" y="34" font-size="16" text-anchor="end" fill="#465d68">2025   /   Monthly closes   /   Historical simulation</text>
+    <g font-size="16" fill="#465d68" text-anchor="end">
+      <path d="M76 72H892" stroke="#dae3e8"/>
+      <text x="59" y="77">20%</text>
+      <path d="M76 129.5H892" stroke="#dae3e8"/>
+      <text x="59" y="134.5">15%</text>
+      <path d="M76 187H892" stroke="#dae3e8"/>
+      <text x="59" y="192">10%</text>
+      <path d="M76 244.5H892" stroke="#dae3e8"/>
+      <text x="59" y="249.5">5%</text>
+      <path d="M76 302H892" stroke="#94a6ae"/>
+      <text x="59" y="307">0%</text>
+    </g>
+    <g font-size="16" fill="#465d68" text-anchor="middle">
+      <text x="76" y="366">Start</text>
+      <text x="144" y="366">Jan</text>
+      <text x="212" y="366">Feb</text>
+      <text x="280" y="366">Mar</text>
+      <text x="348" y="366">Apr</text>
+      <text x="416" y="366">May</text>
+      <text x="484" y="366">Jun</text>
+      <text x="552" y="366">Jul</text>
+      <text x="620" y="366">Aug</text>
+      <text x="688" y="366">Sep</text>
+      <text x="756" y="366">Oct</text>
+      <text x="824" y="366">Nov</text>
+      <text x="892" y="366">Dec</text>
+    </g>
+    <g fill="#a34c08">
+      <polyline fill="none" stroke="#a34c08" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="10 5" points="76,302 144,329.94 212,299.7 280,254.97 348,291.07 416,274.86 484,253.01 552,243 620,226.56 688,233.92 756,211.15 824,206.32 892,198.62"/>
+      <circle cx="76" cy="302" r="3.6"><title>OLS, Start: 0.00%</title></circle>
+      <circle cx="144" cy="329.94" r="3.6"><title>OLS, Jan: -2.43%</title></circle>
+      <circle cx="212" cy="299.7" r="3.6"><title>OLS, Feb: 0.20%</title></circle>
+      <circle cx="280" cy="254.97" r="3.6"><title>OLS, Mar: 4.09%</title></circle>
+      <circle cx="348" cy="291.07" r="3.6"><title>OLS, Apr: 0.95%</title></circle>
+      <circle cx="416" cy="274.86" r="3.6"><title>OLS, May: 2.36%</title></circle>
+      <circle cx="484" cy="253.01" r="3.6"><title>OLS, Jun: 4.26%</title></circle>
+      <circle cx="552" cy="243" r="3.6"><title>OLS, Jul: 5.13%</title></circle>
+      <circle cx="620" cy="226.56" r="3.6"><title>OLS, Aug: 6.56%</title></circle>
+      <circle cx="688" cy="233.92" r="3.6"><title>OLS, Sep: 5.92%</title></circle>
+      <circle cx="756" cy="211.15" r="3.6"><title>OLS, Oct: 7.90%</title></circle>
+      <circle cx="824" cy="206.32" r="3.6"><title>OLS, Nov: 8.32%</title></circle>
+      <circle cx="892" cy="198.62" r="5"><title>OLS, Dec: 8.99%</title></circle>
+      <text x="916" y="194.62" font-size="18" font-weight="bold">OLS</text>
+      <text x="916" y="221.62" font-size="24" font-weight="bold">+8.99%</text>
+    </g>
+    <g fill="#006b64">
+      <polyline fill="none" stroke="#006b64" stroke-width="3.5" stroke-linejoin="round" points="76,302 144,301.43 212,267.62 280,247.6 348,203.44 416,180.1 484,139.04 552,127.43 620,99.37 688,112.13 756,77.87 824,77.52 892,72.69"/>
+      <circle cx="76" cy="302" r="3.6"><title>Elastic Net, Start: 0.00%</title></circle>
+      <circle cx="144" cy="301.43" r="3.6"><title>Elastic Net, Jan: 0.05%</title></circle>
+      <circle cx="212" cy="267.62" r="3.6"><title>Elastic Net, Feb: 2.99%</title></circle>
+      <circle cx="280" cy="247.6" r="3.6"><title>Elastic Net, Mar: 4.73%</title></circle>
+      <circle cx="348" cy="203.44" r="3.6"><title>Elastic Net, Apr: 8.57%</title></circle>
+      <circle cx="416" cy="180.1" r="3.6"><title>Elastic Net, May: 10.60%</title></circle>
+      <circle cx="484" cy="139.04" r="3.6"><title>Elastic Net, Jun: 14.17%</title></circle>
+      <circle cx="552" cy="127.43" r="3.6"><title>Elastic Net, Jul: 15.18%</title></circle>
+      <circle cx="620" cy="99.37" r="3.6"><title>Elastic Net, Aug: 17.62%</title></circle>
+      <circle cx="688" cy="112.13" r="3.6"><title>Elastic Net, Sep: 16.51%</title></circle>
+      <circle cx="756" cy="77.87" r="3.6"><title>Elastic Net, Oct: 19.49%</title></circle>
+      <circle cx="824" cy="77.52" r="3.6"><title>Elastic Net, Nov: 19.52%</title></circle>
+      <circle cx="892" cy="72.69" r="5"><title>Elastic Net, Dec: 19.94%</title></circle>
+      <text x="916" y="68.69" font-size="18" font-weight="bold">Elastic Net</text>
+      <text x="916" y="95.69" font-size="24" font-weight="bold">+19.94%</text>
+    </g>
+  </g>
+</svg>

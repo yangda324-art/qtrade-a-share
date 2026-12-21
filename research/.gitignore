@@ -9,6 +9,7 @@
 *.json
 
 # Publish research definitions, not the generated output of each run.
+!/ashare_factor_screen_v2/catalog.csv
 !/*/protocol.json
 !/*/continuation_*/protocol.json
 !/*/*_protocol*.json
@@ -22,3 +23,7 @@
 !/smc_expansion_v1/collection_extension_01.json
 !/smc_expansion_v1/reviewed_notices_01.json
 !/*/review_inputs.json
+
+# Private correspondence and the issuer-level reconciliation stay local.
+*_INQUIRY.txt
+/ashare_elastic_holdout_v1/review_inputs.json

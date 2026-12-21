@@ -1,0 +1,76 @@
+{
+  "study": "ashare_elastic_holdout_v1",
+  "plan_sha256": "cab4336973e8a4a8961af737216fcf53070ed9fff6df26b63c6c4252bb8ca2d9",
+  "parent": {
+    "path": "research/ashare_elastic_decision_v1/protocol.json",
+    "sha256": "4b64150f431886c1b89ab92eff2569ce6f513a2f4689a8b661bd262b0cddd563",
+    "preserve_decision": "NO_GO"
+  },
+  "scope": "user_requested_one_off_historical_comparison_only",
+  "year": 2025,
+  "uses_frozen_parent_parameters": true,
+  "refit": false,
+  "substitution": false,
+  "accounts_in_order": [
+    {
+      "model": "ols",
+      "max_starts": 1,
+      "initial_cash_cny": 3500000
+    },
+    {
+      "model": "elastic",
+      "max_starts": 1,
+      "initial_cash_cny": 3500000
+    }
+  ],
+  "calendar": {
+    "path": "research/short_term_reversal/exchange_calendar.json",
+    "sha256": "6c843284999bb3e30a7a2a06d7b108bdbaefac7df79190ded3d80a5c7654a467",
+    "sessions": 243,
+    "signals": [
+      "2025-01-02",
+      "2025-02-07",
+      "2025-03-07",
+      "2025-04-07",
+      "2025-05-08",
+      "2025-06-06",
+      "2025-07-04",
+      "2025-08-01",
+      "2025-08-29",
+      "2025-09-26",
+      "2025-11-03"
+    ],
+    "reissue": [
+      "2025-01-16",
+      "2025-02-21",
+      "2025-03-21",
+      "2025-04-21",
+      "2025-05-22",
+      "2025-06-20",
+      "2025-07-18",
+      "2025-08-15",
+      "2025-09-12",
+      "2025-10-20",
+      "2025-11-17"
+    ],
+    "exit_signal": "2025-12-01",
+    "first_liquidation_open": "2025-12-02",
+    "remaining_sessions": 21
+  },
+  "preflight_at_registration": {
+    "status": "BLOCKED_MISSING_INPUTS",
+    "starts": 0,
+    "supplement_requires_separate_consent": true,
+    "historical_engine_verified_through": "2024-12-31",
+    "fixed_cohort_size": 200,
+    "prior_delistings": 10,
+    "issuers_requiring_coverage": 190,
+    "archived_test_year_panel_rows": 0
+  },
+  "limits": {
+    "workers": 1,
+    "numeric_threads": 1,
+    "live_orders": false,
+    "paid_services": false
+  }
+}

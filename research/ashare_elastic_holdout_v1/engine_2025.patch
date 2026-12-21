@@ -1,0 +1,78 @@
+--- a/src/qtrade/execution/historical_account.py
++++ b/src/qtrade/execution/historical_account.py
+@@ -26,5 +26,5 @@
+ def historical_fee(day: str, notional: Decimal, side: str) -> Decimal:
+     """2020-24 A-share assumption: 3bp commission/min CNY5, dated stamp/transfer."""
+-    if not "2020-01-01" <= day <= "2024-12-31" or side not in {"buy", "sell"}:
++    if not "2020-01-01" <= day <= "2025-12-31" or side not in {"buy", "sell"}:
+         raise ValueError("unsupported fee period/side")
+     notional = number(notional)
+--- a/src/qtrade/risk/research_rules.py
++++ b/src/qtrade/risk/research_rules.py
+@@ -8,5 +8,5 @@
+ 
+ def limit_fraction(code: str, day: str, is_st: bool) -> Decimal:
+-    if not "2020-01-01" <= day <= "2024-12-31":
++    if not "2020-01-01" <= day <= "2025-12-31":
+         raise ValueError("unsupported historical market rules")
+     if code.startswith("sh.688") or (code.startswith("sz.30") and day >= "2020-08-24"):
+--- a/src/qtrade/backtest/elastic_crossyear.py
++++ b/src/qtrade/backtest/elastic_crossyear.py
+@@ -17,10 +17,10 @@
+     if (
+         len(full) != 11
+-        or not full.day.str.startswith("2024-").all()
++        or not full.day.str.startswith("2025-").all()
+         or not full.day.is_unique
+         or not full.day.is_monotonic_increasing
+         or set(panels) != {"all", "original", "expansion", "matched_total", "matched_float"}
+     ):
+-        raise ValueError("Expected 11 ordered 2024 cross-sections")
++        raise ValueError("Expected 11 ordered 2025 cross-sections")
+     rows = []
+     for name, df in panels.items():
+--- a/src/qtrade/backtest/elastic_selection.py
++++ b/src/qtrade/backtest/elastic_selection.py
+@@ -130,5 +130,5 @@
+ def assess_year(periods: pd.DataFrame, year: str) -> dict:
+     if (
+-        year not in {"2023", "2024"}
++        year != "2025"
+         or len(periods) != 11
+         or not periods.index.is_monotonic_increasing
+--- a/scripts/audit_baseline_history.py
++++ b/scripts/audit_baseline_history.py
+@@ -37,5 +37,5 @@
+ def signal_indices(days: list[str], caps: dict, year: str) -> list[int]:
+     """Mirror the annual 23-tick clock without widening the development-only runner."""
+-    if not days or year not in YEARS or days != sorted(set(days)) or days[-1] > "2024-12-31":
++    if not days or year != "2025" or days != sorted(set(days)) or days[-1] != "2025-12-31":
+         raise ValueError("Unexpected calendar")
+     i = days.index(min(d for d in caps if d[:4] == year))
+--- a/scripts/study_elastic_crossyear.py
++++ b/scripts/study_elastic_crossyear.py
+@@ -123,6 +123,6 @@
+ 
+ def predict(source: tuple, trading: list, weights: pd.DataFrame, out: Path) -> tuple:
+-    xs, scores, sizes, windows, plans = panels(source, weights, "2024")
+-    if sum(map(len, xs.values())) != 1991:
++    xs, scores, sizes, windows, plans = panels(source, weights, "2025")
++    if len(xs) != 11 or any(len(x) < 20 for x in xs.values()):
+         raise ValueError("Sample mismatch")
+     for model, plan in plans.items():
+@@ -170,5 +170,5 @@
+     annual, paths, hashes, flows = {}, {}, {}, []
+     for i, m in enumerate(MODELS, 1):
+-        _write_new(out / f"{m}.started.json", dict(model=m, year=2024, number=i, signals=digest))
++        _write_new(out / f"{m}.started.json", dict(model=m, year=2025, number=i, signals=digest))
+         plan = plans[m]
+         stats, ledger = baseline.batch_replay(
+--- a/src/qtrade/backtest/monthly_selection.py
++++ b/src/qtrade/backtest/monthly_selection.py
+@@ -80,5 +80,5 @@
+     flags = set()
+     try:
+-        if not signal < entry < exit_day <= "2024-12-31":
++        if not signal < entry < exit_day <= "2025-12-31":
+             raise ValueError("invalid_label_window")
+         if delisted and delisted <= exit_day:

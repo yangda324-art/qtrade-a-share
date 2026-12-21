@@ -1,0 +1,171 @@
+{
+  "study": "ashare_elastic_decision_v1",
+  "scope": "research_archive_only",
+  "decision": {
+    "status": "NO_GO",
+    "promotion_rule": "phase_7_all_four_required",
+    "phase_7": {
+      "gates": {
+        "absolute": false,
+        "paired": true,
+        "economic": false,
+        "dispersion": true
+      },
+      "retain": false
+    },
+    "phase_8": "insufficient",
+    "phase_9": "target_already_unstable",
+    "phase_10_replacements": {
+      "logistic": false,
+      "quantile": false
+    },
+    "final_candidates": [],
+    "allow_substitution": false,
+    "holdout_year": 2025,
+    "allow_holdout_access": false,
+    "authorized_replays": 0
+  },
+  "criteria": {
+    "file": "research/ashare_elastic_decision_v1/PLAN.md",
+    "sha256": "8ba85719bb5cd5402611ae441fca223280fba4f4bcfbf13b4c975b02ab328939",
+    "binding_gate": {
+      "file": "research/ashare_elastic_crossyear_v1/PLAN.md",
+      "sha256": "be76be07c71e84ba2e3c8a1b1a44a9ab0722293948b1106bfb776fb4ca42536b"
+    },
+    "independent_selection": {
+      "file": "research/ashare_elastic_selection_v1/PLAN.md",
+      "sha256": "35545a498798b6bd5487e416e93b0b916eb0a9a5668f6b151ba5c6cba0dc2557"
+    }
+  },
+  "universe": {
+    "format": "SHA-256 of sorted tickers per cohort, compact JSON array, ASCII",
+    "cohort_1": {
+      "path": "data/research/amihud_sources_v1/protocol.json",
+      "field": "prefix_sha256.keys",
+      "count": 100,
+      "sha256": "f35bc00f7a428a1c2c5538ed254a6ea6e144e73ed10b342a19dcab4bb5fe8eaa"
+    },
+    "cohort_2": {
+      "path": "research/smc_expansion_v1/cohort.json",
+      "field": "collection_order",
+      "count": 100,
+      "sha256": "1a4fb4878e823e21641b2429fd585074a5212310a6e055ebab1a779aec383a89"
+    },
+    "substitution": false
+  },
+  "model": {
+    "name": "elastic",
+    "warmup_year": 2021,
+    "fit_year": 2022,
+    "review_years": [
+      2023,
+      2024
+    ],
+    "fit_periods": 11,
+    "fit_rows": 1935,
+    "training_target": "standardized_cross_sectional_return_rank",
+    "label_open_offsets": [
+      1,
+      21
+    ],
+    "history_sessions_before_signal": 240,
+    "refit": false,
+    "l1": 0.02,
+    "l2": 0.4,
+    "column_order": [
+      "total",
+      "float",
+      "Price_Chg20D",
+      "Price_Chg120D",
+      "Volatility_60D",
+      "activity",
+      "C",
+      "gap",
+      "body",
+      "intraday",
+      "gap_sq"
+    ],
+    "weights": {
+      "total": -0.02311044202600752,
+      "float": -0.013198416355338147,
+      "Price_Chg20D": -0.055479639488323185,
+      "Price_Chg120D": -0.05180753790747356,
+      "Volatility_60D": -0.023564320744321743,
+      "activity": -0.03948858008313358,
+      "C": -0.01163473313896615,
+      "gap": -0.02858866765521525,
+      "body": 0.021637958274912276,
+      "intraday": 0.032336679869781566,
+      "gap_sq": -0.015044199364137801
+    },
+    "intercept": 0
+  },
+  "reference": {
+    "name": "ols",
+    "role": "comparison_only",
+    "fit_year": 2022,
+    "intercept": 0,
+    "weights": {
+      "total": -0.05481775248689105,
+      "float": -0.023557105654808928,
+      "Price_Chg20D": -0.13831410603048302,
+      "Price_Chg120D": -0.20238071211667874,
+      "Volatility_60D": -0.042352692282063314,
+      "activity": -0.07999862981492253,
+      "A": -0.007155092847699463,
+      "C": -0.037066686737141176,
+      "D": 0.010340451788692117,
+      "open_price": 0.010859358536062654,
+      "gap": -0.21604580411137508,
+      "body": -0.01759909696021723,
+      "relative_gap": 0.3386081966496298,
+      "intraday": 0.13012631252625237,
+      "gap_sq": -0.1310406116618442,
+      "body_sq": 0.07045653329737953,
+      "relative_gap_sq": 0.09821298850710254,
+      "intraday_sq": -0.026475394936936618
+    }
+  },
+  "source_model": {
+    "path": "data/research/ashare_baseline_regularization_v1/frozen.json",
+    "sha256": "56439501eec4c49561a670cfe8dfef18a8e533ac312b97bfaba5660cc2b529fd"
+  },
+  "execution": {
+    "historical_rules_through": "2024-12-31",
+    "cash_cny": 3500000,
+    "selection": "score_desc_code_asc",
+    "stocks": 20,
+    "entry_target": 0.04,
+    "entry_budget": 0.8,
+    "reset_continuing_positions": false,
+    "signal_offsets": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100,
+      120,
+      140,
+      160,
+      180,
+      200
+    ],
+    "repeat_after_sessions": 10,
+    "liquidation_signal_offset": 220,
+    "minimum_exit_retry_sessions": 5,
+    "execution": "next_unadjusted_open",
+    "same_batch_sale_credit": false,
+    "volume_cap_prior_day": 0.01,
+    "capacity_topup_attempts": 1,
+    "t_plus_one": true,
+    "costs_as_of_2024": {
+      "commission": 0.0001,
+      "minimum_cny": 5,
+      "slippage": 0.00015,
+      "transfer": 0.00001,
+      "sell_stamp": 0.0005,
+      "dividend_tax_reserve": 0.2
+    }
+  }
+}

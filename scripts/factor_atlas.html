@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>qtrade | A 股因子图谱</title>
+<style>
+*{box-sizing:border-box;letter-spacing:0}body{font:14px/1.55 system-ui,sans-serif;color:#202d33;margin:0;background:white}
+main{max-width:1150px;margin:auto;padding:24px}
+header,.row,.controls,.segments,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px}h1{font-size:24px;margin:0}h2{margin:0;font-size:16px}small,footer{color:#596971;font-size:13px}
+b,td,output{font-variant-numeric:tabular-nums}strong{color:#02675e}nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.controls{padding:13px 0;border-block:1px solid #dfe6e6;margin-bottom:20px}
+.segments{gap:2px;background:#edf1f2;padding:3px;border-radius:6px}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:4px;padding:6px 10px;color:inherit;background:transparent}
+button:hover{background:#deeeeb}button[aria-pressed=true]{background:#075f58;color:white}
+.grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(350px,1fr);gap:36px}
+canvas{display:block;width:100%;height:auto}#map{cursor:crosshair;aspect-ratio:1}#tree{aspect-ratio:10/1}
+#scale{height:9px;flex:1;border-radius:2px}.legend{margin:12px auto;max-width:370px}
+aside{min-width:0;padding-top:6px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+select{background:#f4f7f7;border:1px solid #d5dddd;width:100%;min-width:0;font-family:ui-monospace,monospace}
+label{min-width:0;display:grid;gap:4px;color:#4d6065;font-size:13px}select{color:#162f37}
+table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid #e4eaea}
+th{font-size:12px;font-weight:500;color:#596971;background:white;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}td button{color:#075f58;padding:2px 4px;font:13px ui-monospace,monospace}
+tr.picked{background:#e4f3ed}.block{margin:26px 0 8px}
+.scroll{max-height:286px;overflow:auto}footer{border-top:1px solid #dfe6e6;margin-top:14px;padding:14px 0}
+#hover{font:12px ui-monospace,monospace;height:22px;display:block;text-align:center;overflow-wrap:anywhere}
+@media(max-width:820px){main{padding:14px}.grid{grid-template-columns:100%;gap:12px}nav{gap:8px}h1{font-size:20px}.segments button{font-size:13px;padding:6px 8px}}
+</style>
+<main>
+<header><h1>A 股因子图谱</h1><small>qtrade &nbsp; / &nbsp; 2021 建树 · 2022 复核 &nbsp; / &nbsp; 历史 200 股池</small></header>
+<section class="controls">
+<nav><div class="segments" id="scope"><button data-v="core">核心库</button><button data-v="all">全库</button></div>
+<div class="segments" id="year"><button data-v="2021">2021</button><button data-v="2022">2022</button></div>
+<div class="segments" id="metric"><button data-v="1">平均绝对相关</button><button data-v="0">带符号均值</button></div></nav>
+<strong id="count"></strong></section>
+<div class="grid"><section>
+<canvas id="tree" width="1340" height="134" aria-label="2021 年平均链接聚类树"></canvas>
+<canvas id="map" aria-label="按聚类树排列的秩相关矩阵"></canvas>
+<div class="row legend"><small id="low">0</small><div id="scale"></div><small>1</small></div>
+<output id="hover"></output></section>
+<aside>
+<div class="row"><h2>因子对照</h2><small>截面 Spearman · 每年 11 期</small></div>
+<div class="pick"><label>因子 A<select id="a"></select><small id="aSource"></small></label><label>因子 B<select id="b"></select><small id="bSource"></small></label></div>
+<table><thead><tr><th>年份</th><th>带符号均值</th><th>平均绝对相关</th></tr></thead><tbody id="compare"></tbody></table>
+<div class="row block"><h2 id="title"></h2><small id="group"></small></div>
+<div class="scroll"><table><thead><tr><th>同组成员</th><th>与 A 的相关均值</th><th>平均绝对相关</th></tr></thead><tbody id="list"></tbody></table></div>
+</aside></div>
+<footer><span>平均链接 · 距离 0.20 切树 · 两年沿用同一排序</span><span>代表列按组内相似度确定，不代表收益或预测能力。</span></footer>
+</main>
+<script>
+const data=__ATLAS__;
+const $=id=>document.getElementById(id), names=data.names;
+const state={scope:'core',year:'2021',metric:'1'}, matrices={};
+for(const y of ['2021','2022']){
+ const bytes=Uint8Array.from(atob(data.matrices[y]),c=>c.charCodeAt(0));
+ matrices[y]=new DataView(bytes.buffer);
+}
+function value(i,j,metric=+state.metric,y=state.year){
+ if(i===j)return 1;
+ if(i>j)[i,j]=[j,i];
+ const idx=i*(2*names.length-i-1)/2+j-i-1;
+ const v=matrices[y].getInt16(4*idx+2*metric,true);
+ return v===-32768?null:v/10000;
+}
+const fmt=n=>n===null?'缺失':n.toFixed(4);
+let leaves,order,byName;
+const map=$('map'),ctx=map.getContext('2d');
+function setup(){
+ const {tree,leaves:ls}=data.scopes[state.scope]; leaves=ls;
+ byName=new Map(ls.map(row=>[names[row[0]],row]));
+ const n=ls.length, g=$('tree').getContext('2d'), w=g.canvas.width, h=g.canvas.height;
+ g.clearRect(0,0,w,h);g.lineWidth=1.5;order=[];
+ function draw(k){
+  if(k<n){order.push(ls[k][0]);return [(order.length-.5)*w/n,h]}
+  const [l,r,d]=tree[k-n],[x,a]=draw(l),[z,b]=draw(r), y=h-(h-4)*d;
+  g.strokeStyle=d<=.2?'#07796b':'#98a8ae';
+  g.beginPath();g.moveTo(x,a);g.lineTo(x,y);g.lineTo(z,y);g.lineTo(z,b);g.stroke();
+  return [(x+z)/2,y];
+ }
+ draw(2*n-2);
+ $('count').textContent=n+' 列 · '+new Set(ls.map(r=>r[2])).size+' 组';
+ for(const id of ['a','b']){
+  const el=$(id),last=el.value;
+  el.replaceChildren(...ls.map(r=>new Option(names[r[0]],names[r[0]])));
+  el.value=byName.has(last)?last:(id==='a'?'Price_Chg20D':'ROC20');
+ }
+}
+function heat(){
+ const n=order.length, signed=state.metric==='0', base=[247,249,249], pos=[0,85,86], neg=[187,67,34];
+ const palette=Array.from({length:2001},(_,i)=>{
+   const v=(i-1000)/1000, target=v<0?neg:pos;
+   return base.map((b,k)=>Math.round(b+(target[k]-b)*Math.pow(Math.abs(v),.86)));
+ });
+ map.width=map.height=n;
+ const img=ctx.createImageData(n,n), p=img.data;
+ for(let i=0,k=0;i<n;i++)for(let j=0;j<n;j++){
+  const r=value(order[i],order[j]), rgb=r===null?[154,154,154]:palette[Math.round(r*1000)+1000];
+  p[k++]=rgb[0];p[k++]=rgb[1];p[k++]=rgb[2];p[k++]=255;
+ }
+ ctx.putImageData(img,0,0);
+ $('scale').style.background='linear-gradient(to right,'+(signed?'#bb4322,':'')+'#f7f9f9,#005556)';
+ $('low').textContent=signed?'−1':'0';
+}
+function hover(i,j){$('hover').textContent=names[i]+' × '+names[j]+' : '+fmt(value(i,j))}
+function detail(){
+ const [a,sa,group,rep]=byName.get($('a').value),[b,sb]=byName.get($('b').value);
+ hover(a,b);$('aSource').textContent=sa;$('bSource').textContent=sb;
+ $('compare').innerHTML=['2021','2022'].map(y=>'<tr><td>'+y+'</td><td>'+fmt(value(a,b,0,y))+'</td><td>'+fmt(value(a,b,1,y))+'</td></tr>').join('');
+ const groupRows=leaves.filter(r=>r[2]===group).sort((x,y)=>value(a,y[0],1)-value(a,x[0],1));
+ $('title').textContent='第 '+group+' 组 · '+groupRows.length+' 列';$('group').textContent='代表列 '+rep;
+ $('list').replaceChildren(...groupRows.map(([i])=>{
+  const tr=document.createElement('tr'),pick=document.createElement('button');
+  pick.textContent=names[i];pick.onclick=()=>{$('b').value=names[i];detail()};
+  if(i===b)tr.className='picked';
+  tr.insertCell().append(pick);tr.insertCell().textContent=fmt(value(a,i,0));tr.insertCell().textContent=fmt(value(a,i,1));
+  return tr;
+ }));
+}
+function render(rebuild){
+ if(rebuild)setup();
+ for(const id in state)for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===state[id]);
+ heat();detail();
+}
+for(const id in state)for(const b of $(id).children)b.onclick=()=>{state[id]=b.dataset.v;render(id==='scope')};
+$('a').onchange=$('b').onchange=detail;
+function point(e){
+ const r=map.getBoundingClientRect(), at=t=>order[Math.min(order.length-1,Math.max(0,Math.floor(t*order.length)))];
+ return [at((e.clientY-r.top)/r.height),at((e.clientX-r.left)/r.width)];
+}
+map.onpointermove=e=>hover(...point(e));
+map.onclick=e=>{const [a,b]=point(e);$('a').value=names[a];$('b').value=names[b];detail()};
+render(true);
+</script>
+</html>

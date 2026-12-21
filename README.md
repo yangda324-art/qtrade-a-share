@@ -1,10 +1,42 @@
-# qtrade — A 股 LLM 多 Agent 量化交易平台
+# qtrade | A 股因子研究与组合回测
 
-基于 DeepSeek 和 LangGraph 的多 Agent 决策框架，目标市场为 A 股，决策频率为日级。
+**对同一组量价特征做正则化，能否改善选股？** 在 200 只 A 股的固定历史样本中，我用 OLS 作对照，把模型的排序能力、组合扣费收益和实际持仓金额分开检验。
 
-> **状态**：Phase 0 / 早期开发中。**严禁直接用真实资金运行**。先通过回测和模拟盘验证至少 1–3 个月。
+[研究方法](#研究方法) · [原始验收决定](research/ashare_elastic_decision_v1/REPORT.md) · [2025 样本外分析](docs/elastic-holdout-2025.md) · [快速开始](#快速开始)
 
-## 设计要点
+## 2025 年样本外对照
+
+两套模型均使用 2022 年拟合并冻结的系数。每个历史模拟账户从 **350 万元** 独立起步，按全年总本金计算收益，未使用杠杆。2025 年各回放一次，没有重新选参。
+
+| 指标 | OLS | Elastic Net |
+|:---|---:|---:|
+| 非零系数 | 18 | 11 |
+| 扣费后年度收益率 | 8.99% | **19.94%** |
+| 最大回撤（收盘净值） | 7.45% | **3.93%** |
+| 年化夏普比率 | 0.91 | **2.21** |
+| 年化波动率 | 10.41% | 8.70% |
+| 平均持仓比例 | 42.73% | 44.55% |
+| 平均 Rank IC | 0.0699 | 0.0855 |
+| 控制总市值、流通市值后的偏 Rank IC | 0.0610 | 0.0792 |
+
+![2025 年两账户月末累计净收益：Elastic Net 19.94%，OLS 8.99%。回撤按日计算。](docs/elastic-holdout-2025.svg)
+
+**收益差不等于选股收益。** Elastic Net 比 OLS 多赚 38.31 万元。将每天隔夜和日内的持股金额分别匹配后，共同金额部分的净差只有 **11.89 万元（31%）**，其余来自仓位差异。图中只展示月末，不能用图上的折线估算日度回撤。
+
+> **研究结论：保留结果，不晋级。** 2024 年验证未通过，模型已封版。2025 年是封版后另做的一次描述性样本外对照，四项标准通过三项。11 期中剔除 Rank IC 最高的两期后，均值只剩 0.00007。结果不足以证明稳定的独立选股优势，也不是实盘业绩。
+
+## 研究方法
+
+1. **因子库与去重。** 参考 Qlib Alpha158、Alpha360、WorldQuant Alpha101、国泰君安 Alpha191 和券商公开研究等，构建 677 列特征。其中 350 列是新增滞后输入，另有 9 列未达覆盖标准。对其余 318 列按逐期 Spearman 相关系数绝对值的均值做层次聚类，选出 163 个代表列。代表列按组内相似度选择，不使用未来收益。[建库方案](research/ashare_factor_atlas_v1/PLAN.md) · [聚类实现](src/qtrade/backtest/factor_clustering.py)
+2. **从单因子到统计模型。** 单因子复核没有产生达标候选。进一步拆解 W036 的量价关系和均线位置，研究其中的基准模型。最终比较使用同一组 **18 个输入**，包括市值、20/120 日涨跌、波动率、成交活跃度、价格形态及二次项，并非直接从 677 列中挑选收益最高的 18 列。[特征构造](src/qtrade/strategies/research_w036_e.py) · [建模代码](src/qtrade/strategies/research_regularization.py)
+3. **按时间验证。** 预测次日开盘至第 21 个交易日开盘的含权收益截面排名。2021 年预热，2022 年按信号日等权，以五折扩展窗口比较 OLS、Ridge、Lasso 和 Elastic Net，剔除标签尚未结束的训练期。2023 年开发复核，2024 年跨年验证，2025 年只做冻结对照。[验证设计](research/ashare_baseline_regularization_v1/PLAN.md) · [判定标准](research/ashare_elastic_decision_v1/PLAN.md)
+4. **从排序到成交。** 每 20 个交易日收盘排名取前 20 只，次日按未复权开盘价模拟。计入最低佣金、滑点、印花税、过户费和分红税预留，处理 T+1、涨跌停、停牌、前日成交量限制、失败重试和期末清仓。[模拟成交](src/qtrade/backtest/batch_swing.py) · [等金额归因](src/qtrade/backtest/elastic_selection.py)
+
+公开仓库提供研究代码、方法、汇总结果和构造测试。行情原始响应、股本与分派明细、因子矩阵、逐笔账本、数据库和个人配置不随本次更新发布。部分历史研究笔记引用本地归档，未包含这些输入时不能直接复跑完整研究。
+
+## 平台功能
+
+除离线研究外，项目还提供行情监控、PySide6 桌面界面和 PaperBroker 模拟交易。DeepSeek / LangGraph 是可选模块，**不参与上述因子建模和回测**。默认不连接真实券商。
 
 - **多 Agent 协作**：技术分析师、舆情分析师、多空研究员辩论、决策合成。
 - **硬风控**：风控规则可否决任意 Agent 决策，硬编码上限不可被 LLM 绕过。
@@ -26,7 +58,8 @@ src/qtrade/
 ├── monitoring/   # 告警 + 审计日志
 ├── ui/           # PySide6 桌面应用
 └── cli.py        # 命令行入口
-scripts/          # 一次性脚本（init_db / download / demo）
+scripts/          # 数据核验、研究实验、账务归因及演示
+research/         # 研究协议、历史判定与方法记录
 config/           # YAML 配置
 tests/            # 单元 / 集成测试
 ```
@@ -38,17 +71,28 @@ tests/            # 单元 / 集成测试
 python3 -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 
-# 2. 安装
+# 2. 安装；统计模型相关测试可用 pip install -e ".[dev,ml]"
 pip install -e ".[dev]"
 
-# 3. 配置环境变量
-cp .env.example .env
-# 填入 DEEPSEEK_API_KEY 等
+# 3. 离线构造测试，无需行情、数据库或 API 密钥
+python -m pytest -q tests/test_batch_swing.py tests/test_elastic_selection.py
+```
+
+这组测试用构造数据检查分批成交、卖出重试和等金额归因。完整测试套件还包含读取本地归档的历史回归测试（如旧版反转与月度动量实验），仅克隆公开仓库时会因缺少相应文件而失败。
+
+<details>
+<summary>平台演示：初始化、行情下载、回测命令与桌面 UI</summary>
+
+以下是通用平台示例，不会复现上面的冻结研究。下载步骤需要联网，仅在新环境中创建本地配置。
+
+```bash
+# 可选：仅在启用 LLM 时填写密钥
+cp -n .env.example .env
 
 # 4. 初始化数据库
 python scripts/init_db.py
 
-# 5. 下载历史数据（默认沪深 300 成分股近 2 年日线）
+# 5. 下载示例标的的历史数据
 python scripts/download_history.py --symbols 600519 000001 --start 2023-01-01
 
 # 6. 跑一个回测 demo（双均线策略，不依赖 LLM）
@@ -85,6 +129,8 @@ qtrade factor-portfolio-cost-stress --factor ret_20 \
 qtrade ui
 ```
 
+</details>
+
 参数网格、因子挖掘/分层/回测、walk-forward 和因子组合命令，默认按 16GB
 内存的单机环境设置保守护栏：最多 30 个标的、
 预计 100,000 行历史样本、预计 2,000,000 行重复扫描。命令启动时会显示工作量、
@@ -94,7 +140,9 @@ qtrade ui
 可承受时，才应显式调高 `--max-symbols`、`--max-estimated-rows` 或
 `--max-row-visits`。
 
-### 横截面因子研究口径
+### 通用 CLI 的横截面研究口径
+
+下述规则针对 `factor-*` 通用命令，区别于前述使用开盘到开盘标签的专项研究。
 
 `factor-mine` 需要至少 3 个不同标的；`factor-layer` 需要至少
 `max(3, groups)` 个不同标的。单只股票的历史策略测试使用 `factor-backtest`，
@@ -148,17 +196,14 @@ run 查看；观察 run 不会出现在账户、持仓或绩效页面。
 
 ## 用 LLM 多 Agent 决策
 
-1. 注册 + 充值（最少 1 元）：https://platform.deepseek.com
-2. 拿到 API key 填进 `.env`：
-   ```
-   DEEPSEEK_API_KEY=sk-xxxxx
-   ```
+1. 仅在需要调用外部模型时启用。请求可能产生费用。
+2. 在本地 `.env` 设置 `DEEPSEEK_API_KEY`，不要提交真实密钥。
 3. 跑一次决策（不下单，纯调试 / 看 token 成本）：
    ```bash
    qtrade decide 600519 --lookback-days 120
    ```
 4. 在桌面 UI 的「Agent 决策」tab 里点任意一行可看 5 个 Agent 的完整 trace。
-5. 让 LLM 直接驱动模拟盘：
+5. 将交易意图交给规则风控，通过后进入模拟盘：
    ```bash
    qtrade run-paper --strategy llm --symbol 600519 --once
    qtrade run-paper --strategy llm --symbol 600519 --interval-seconds 10 --decision-interval-minutes 15
@@ -167,9 +212,7 @@ run 查看；观察 run 不会出现在账户、持仓或绩效页面。
 启动 `llm` 模拟盘前，CLI 会检查 `DEEPSEEK_API_KEY`、prompt 版本、辩论轮数和仓位参数。
 LLM 只输出交易意图，真实执行前仍会经过行情新鲜度、价格偏离保护、现金/持仓/T+1 和硬风控检查。
 
-**成本预估**：单次完整 5-Agent 决策约 ¥0.05–0.20。日级策略 10 只票一天 ¥0.5–2，月成本约 ¥10–60。
-
-## 路线图
+## 平台路线图
 
 | Phase | 内容 | 状态 |
 |-------|------|------|
@@ -179,7 +222,7 @@ LLM 只输出交易意图，真实执行前仍会经过行情新鲜度、价格�
 | 3 | 多策略并行（独立账户） + 业绩对比 + 告警 + 后台守护 | ✅ 完成 |
 | 4 | LLM Agent 深度优化（research 数据 + 多轮辩论 + Prompt A/B） | ✅ 完成 |
 | 5 | 接入真实券商 + 小额实盘 | ⚪ 待开始 |
-| 6 | ML 因子 / 舆情深度抽取 | ⚪ 待开始 |
+| 6 | 因子聚类、正则化建模与样本外验证 | 已完成本轮研究，未通过晋级标准 |
 
 ## 重要警告
 
