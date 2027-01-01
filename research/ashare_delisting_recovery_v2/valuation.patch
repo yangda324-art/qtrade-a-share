@@ -1,0 +1,156 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -10,5 +10,6 @@
+ from qtrade.backtest.swing_study import CAP, START, summary
+ from qtrade.execution.historical_account import CorporateAction, number
+ from qtrade.execution.historical_batch import Demand, allocate
++from qtrade.execution.historical_delisting import mark_delisting
+ from qtrade.execution.historical_swing import SwingAccount
+ from qtrade.risk.research_rules import checked_open, sell_quantity
+@@ -118,5 +119,6 @@
+     )
+     nav, exposure = [float(START)], []
+     pending, carry = set(), {}
++    frozen = ZERO
+     first = calendar.index(days[0])
+     if first == 0 or calendar[first : first + len(days)] != days:
+@@ -125,5 +127,11 @@
+         prev = calendar[i - 1]
+         rows, prior = tape[d], tape[prev]
+         account.begin_day(d)
++        for c in sorted(set(account.active_cycles) | set(carry)):
++            if endings.get(c) == d:
++                if c in account.active_cycles:
++                    frozen += mark_delisting(account, c, d, calendar[:i], tape)
++                pending.discard(c)
++                carry.pop(c, None)
+         target = schedule.get(prev)
+         if target is not None:
+@@ -140,6 +148,6 @@
+             if opening["net_assets"] is None:
+                 return dict(invalid="unknown_open:" + d), ledger
+-            assets = number(opening["net_assets"])
+-            room = assets * CAP - number(opening["market_value"])
++            assets = number(opening["net_assets"]) + frozen
++            room = assets * CAP - number(opening["market_value"]) - frozen
+             cash = account.spendable
+             _sell(account, pending, rows, prior, attempts)
+@@ -147,5 +155,6 @@
+             if target:
+                 orders = {
+-                    c: number(nav[-1]) * weight for c in target if c not in account.active_cycles
++                    c: number(nav[-1]) * weight for c in target
++                    if c not in account.active_cycles and (c not in endings or d < endings[c])
+                 }
+                 carry = _buy(
+@@ -181,5 +190,7 @@
+         if state["net_assets"] is None:
+             return dict(invalid="unknown_close:" + d, claims=state["unknown_claims"]), ledger
+-        nav.append(state["net_assets"])
++        state["delisted_value"] = float(frozen)
++        state["net_assets"] = float(number(state["net_assets"]) + frozen)
++        nav.append(state["net_assets"])
+         exposure.append(state["market_value"] / nav[-1])
+         marks.append(
+@@ -191,5 +202,6 @@
+                     "receivables",
+                     "tax_reserve",
+                     "market_value",
++                    "delisted_value",
+                     "net_assets",
+                     "indicative_halted_marks",
+--- a/src/qtrade/backtest/swing_study.py
++++ b/src/qtrade/backtest/swing_study.py
+@@ -146,7 +146,13 @@
+     downside = float(np.minimum(ret, 0).dot(np.minimum(ret, 0)) / len(ret)) ** 0.5
+     trades = account.completed_pnls()
+-    if abs(
+-        nav[-1] - float(START) - sum(trades)
+-    ) > 1e-5 or account.cash - account.tax_reserve != number(nav[-1]):
++    marked = [c for c in account.cycles if "delisting_mark" in c]
++    frozen = sum(c["delisting_mark"] for c in marked)
++    unrealized = sum(
++        c["delisting_mark"] + c["sells"] + c["dividends"] - c["buys"] - c["tax_reserve"]
++        for c in marked
++    )
++    if abs(
++        nav[-1] - float(START) - sum(trades) - float(unrealized)
++    ) > 1e-5 or account.cash - account.tax_reserve + frozen != number(nav[-1]):
+         raise ValueError("Unreconciled account")
+     fills = [f for f in account.journal if f["kind"] == "fill"]
+@@ -166,5 +172,7 @@
+         "turnover": sum(float(f["notional"]) for f in fills) / float(START),
+         "buy_days": len({f["date"] for f in buys}),
+         "cycles": len(trades),
++        "delisted_value": float(frozen),
++        "delisted_cycles": len(marked),
+         "win_rate": sum(x > 0 for x in trades) / len(trades) if trades else None,
+         "fills": len(fills),
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -8,5 +8,6 @@
+ from qtrade.backtest.size_robustness import capacity, concentration
+ from qtrade.backtest.swing_study import CAP, START
+-from qtrade.execution.historical_account import number
++from qtrade.execution.historical_account import CENT, number
++from qtrade.execution.historical_delisting import MARK, RATIO, last_close
+ from qtrade.execution.historical_swing import costs
+ from qtrade.risk.research_rules import checked_open
+@@ -60,5 +61,5 @@
+     pnl = defaultdict(D)
+     nav = cash = START
+-    tax = recv = fees = D(0)
++    frozen = tax = recv = fees = D(0)
+     prev = None
+     counts = []
+@@ -75,7 +76,21 @@
+                 recv += div
+                 tax += reserve
+                 pnl[c] += div - reserve
++            elif e["kind"] == MARK:
++                c = e["code"]
++                stamp, price = last_close(c, [m["date"] for m in marks[:i]], tape)
++                value = (held[c] * price * RATIO).quantize(CENT, rounding="ROUND_HALF_UP")
++                if (
++                    held[c] <= 0 or held[c] != e["quantity"] or e["cash"] or e["fee"]
++                    or e["reference_date"] != stamp or number(e["last_close"]) != price
++                    or number(e["last_value"]) != price * held[c]
++                    or number(e["ratio"]) != RATIO or number(e["valuation"]) != value
++                ):
++                    raise ValueError("Invalid delisting mark")
++                held[c] = 0
++                frozen += value
++                pnl[c] += value
+         opened = {c: q * number(tape[day][c]["open"]) for c, q in held.items() if q}
+-        mv = sum(opened.values(), D(0))
++        mv = sum(opened.values(), frozen)
+         opening = cash + recv - tax + mv
+         free, room = cash - tax, opening * CAP - mv
+@@ -119,5 +134,7 @@
+                         raise ValueError("Invalid initial allocation")
+                     if q == cap and remainder:
+-                        expected.append((marks[i + 1]["date"], c, remainder))
++                        retry = marks[i + 1]["date"]
++                        if not any(e["kind"] == MARK and e["code"] == c for e in by_day[retry]):
++                            expected.append((retry, c, remainder))
+                 free -= spent
+                 room -= gross
+@@ -133,5 +150,5 @@
+         counts.append(sum(q > 0 for q in held.values()))
+         mv = sum((number(tape[day][c]["close"]) * q for c, q in held.items() if q), D(0))
+-        nav = cash + recv + mv - tax
++        nav = cash + recv + mv + frozen - tax
+         if counts[-1] > slots or any(
+             number(m[k]) != x
+@@ -140,3 +157,4 @@
+                 ("receivables", recv),
+                 ("market_value", mv),
++                ("delisted_value", frozen),
+                 ("net_assets", nav),
+@@ -156,5 +174,6 @@
+     if (
+         any(held.values())
+         or recv
++        or number(stats["delisted_value"]) != frozen
+         or fees != number(stats["total_cost"])
+         or sum(pnl.values()) != nav - START

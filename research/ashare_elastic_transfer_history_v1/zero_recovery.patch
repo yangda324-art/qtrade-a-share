@@ -1,0 +1,33 @@
+--- a/batch_swing.py
++++ b/batch_swing.py
+@@ -94,5 +94,6 @@
+ def batch_replay(
+-    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict
++    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict,
++    *, write_off
+ ) -> tuple[dict, dict]:
+     """The schedule fixes membership, not priority. Keep retries and sale proceeds separate."""
+     if reserve_exit(days, schedule) != schedule:
+@@ -125,6 +126,8 @@
+         prev = calendar[i - 1]
+         rows, prior = tape[d], tape[prev]
+         account.begin_day(d)
++        if d == "2024-08-28":
++            write_off(account, pending, prior, endings)
+         target = schedule.get(prev)
+         if target is not None:
+             carry.clear()
+--- a/size_diversification.py
++++ b/size_diversification.py
+@@ -75,6 +75,11 @@
+                 recv += div
+                 tax += reserve
+                 pnl[c] += div - reserve
++            elif e["kind"] == "delisting_zero_recovery":
++                c = e["code"]
++                if (day, c, held[c], e["quantity"], e["cash"]) != ("2024-08-28", "sh.600297", 104800, 104800, 0):
++                    raise ValueError("Invalid noncash write-off")
++                held[c] = 0
+         opened = {c: q * number(tape[day][c]["open"]) for c, q in held.items() if q}
+         mv = sum(opened.values(), D(0))
+         opening = cash + recv - tax + mv

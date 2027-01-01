@@ -1,0 +1,43 @@
+--- a/src/qtrade/backtest/swing_runoff.py
++++ b/src/qtrade/backtest/swing_runoff.py
+@@ -18,5 +18,5 @@
+         or not all(schedule[d] for d in dates[:-1])
+-        or any(j - i != 10 for i, j in zip(indices[:-1], indices[1:], strict=True))
++        or any(j - i != 20 for i, j in zip(indices[:-1], indices[1:], strict=True))
+     ):
+-        raise ValueError("Expected 10-session targets and one final exit")
++        raise ValueError("Expected 20-session targets and one final exit")
+     # A signal at i cannot execute until i+1. Retries start at i+2.
+--- a/src/qtrade/execution/historical_account.py
++++ b/src/qtrade/execution/historical_account.py
+@@ -61,3 +61,3 @@
+             object.__setattr__(self, field, value)
+-        if self.cash and (not self.cash_pay_date or self.cash_pay_date < self.ex_date):
++        if self.cash and self.cash_pay_date is not None and self.cash_pay_date < self.ex_date:
+             raise ValueError("missing/invalid cash payment date")
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -210,3 +210,3 @@
+         )
+-    if pending or account.active_cycles or account.receivables:
++    if pending or account.active_cycles:
+         return dict(invalid="unsettled_claim", pending=sorted(pending)), ledger
+--- a/src/qtrade/backtest/swing_study.py
++++ b/src/qtrade/backtest/swing_study.py
+@@ -140,3 +140,3 @@
+ def summary(account: SwingAccount, nav: list[float], exposure: list[float]) -> dict:
+-    if account.active_cycles or account.fractions or account.receivables:
++    if account.active_cycles or account.fractions:
+         raise ValueError("Unsettled terminal position or dividend")
+@@ -155,3 +155,3 @@
+         nav[-1] - float(START) - sum(trades) - float(unrealized)
+-    ) > 1e-5 or account.cash - account.tax_reserve + frozen != number(nav[-1]):
++    ) > 1e-5 or account.cash + account.receivables - account.tax_reserve + frozen != number(nav[-1]):
+         raise ValueError("Unreconciled account")
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -175,3 +175,3 @@
+         any(held.values())
+-        or recv
++        or recv != number(stats["unpaid"])
+         or number(stats["delisted_value"]) != frozen

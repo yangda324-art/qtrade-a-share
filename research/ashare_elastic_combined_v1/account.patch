@@ -1,0 +1,43 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -94,5 +94,6 @@
+ def batch_replay(
+-    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict
++    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict,
++    *, write_off
+ ) -> tuple[dict, dict]:
+     """The schedule fixes membership, not priority. Keep retries and sale proceeds separate."""
+     if reserve_exit(days, schedule) != schedule:
+@@ -125,6 +126,12 @@
+         prev = calendar[i - 1]
+         rows, prior = tape[d], tape[prev]
+         account.begin_day(d)
++        for c, end in endings.items():
++            if end == d:
++                if c in account.active_cycles:
++                    write_off(account, c, prior[c], end)
++                pending.discard(c)
++                carry.pop(c, None)
+         target = schedule.get(prev)
+         if target is not None:
+             carry.clear()
+@@ -150,3 +157,4 @@
+                 orders = {
+-                    c: number(nav[-1]) * weight for c in target if c not in account.active_cycles
++                    c: number(nav[-1]) * weight for c in target
++                    if c not in account.active_cycles and (c not in endings or d < endings[c])
+                 }
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -75,6 +75,11 @@
+                 recv += div
+                 tax += reserve
+                 pnl[c] += div - reserve
++            elif e["kind"] == "delisting_zero_recovery":
++                c = e["code"]
++                if held[c] <= 0 or held[c] != e["quantity"] or e["cash"] or e["fee"]:
++                    raise ValueError("Invalid noncash write-off")
++                held[c] = 0
+         opened = {c: q * number(tape[day][c]["open"]) for c, q in held.items() if q}
+         mv = sum(opened.values(), D(0))
+         opening = cash + recv - tax + mv

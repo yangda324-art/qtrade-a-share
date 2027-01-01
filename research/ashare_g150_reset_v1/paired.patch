@@ -1,0 +1,80 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -99,3 +99,3 @@
+ 
+-def batch_replay(
++def funded_sessions(
+     tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict,
+@@ -102,4 +102,4 @@
+     *, caps: dict, weights: dict, window: int = 2,
+-) -> tuple[dict, dict]:
+-    """Keep prior funding, permit only registered consecutive attempts."""
++):
++    """Yield the previous close before each open; accept one signed internal flow."""
+     if window not in (1, 2, 3, 5):
+@@ -143,3 +143,17 @@
+         rows, prior = tape[d], tape[prev]
+-        account.begin_day(d)
++        flow = number((yield (d, ledger)))
++        if -flow > account.spendable:
++            raise ValueError("Insufficient previous settled cash")
++        extra = bool(flow and prev not in schedule)
++        if flow:
++            account.cash += flow
++            account.journal.append(dict(date=d, code="", kind="internal", amount=str(flow)))
++        if extra:
++            if not current or prev >= last:
++                raise ValueError("Reset outside active portfolio")
++            schedule[prev] = list(current)
++            weights[prev] = {c: str(w) for c, w in current.items()}
++            caps[prev] = ceiling
++            ledger["caps"][prev] = str(ceiling)
++        account.begin_day(d)
+         for c in sorted(set(account.active_cycles) | set(carry)):
+@@ -174,3 +188,6 @@
+             if target:
+-                budgets = {c:number(nav[-1])*w for c,w in current.items()}
++                budgets = {
++                    c: (number(nav[-1]) + flow) * w for c, w in current.items()
++                    if not extra or account.quantity(c) > 0
++                }
+                 orders, reductions = reb.gaps(account, rows, budgets, endings)
+@@ -214,5 +231,2 @@
+         return dict(invalid="unsettled_claim", pending=sorted(pending)), ledger
+-    stats = summary(account, nav, exposure)
+-    stats["missed"] = dict(Counter(a["reason"] for a in attempts if a["reason"]))
+-    stats["retry"] = sum(a["pending"] for a in attempts)
+-    return stats, ledger
++    return account, ledger
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -63,3 +63,3 @@
+     nav = cash = START
+-    frozen = tax = recv = fees = D(0)
++    flows = frozen = tax = recv = fees = D(0)
+     prev = None
+@@ -76,3 +76,11 @@
+         day = m["date"]
+-        items = by_day[day]
++        items = by_day[day]
++        for event in items:
++            if event["kind"] == "internal":
++                flow = number(event["amount"])
++                if -flow > max(D(0), cash - tax):
++                    raise ValueError("Unfunded transfer")
++                flows += flow
++                cash += flow
++                nav += flow
+         for e in items:
+@@ -124,3 +132,3 @@
+             left = retry_amount(day, c, row, tape[prev].get(c), ex, gap, q, fee)
+-            if left and i < deadline:
++            if left and i < deadline and day not in schedule:
+                 retry = marks[i + 1]["date"]
+@@ -206,4 +214,4 @@
+         or fees != number(stats["total_cost"])
+-        or sum(pnl.values()) != nav - START
+-        or abs(nav - START - number(stats["net"])) > D(".00001")
++        or sum(pnl.values()) != nav - START - flows
++        or abs(nav - START - flows - number(stats["net"])) > D(".00001")
+     ):

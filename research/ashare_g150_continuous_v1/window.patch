@@ -1,0 +1,118 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -88,11 +88,10 @@
+             order = requests[c]
+             account.trade(c, "buy", qty, order.price)
+-        if not topup:
+-            fee = number(account.journal[-1]["fee"]) if qty else ZERO
+-            remainder = retry_amount(
+-                day, c, rows.get(c), prior.get(c), ex, orders[c], qty, fee
+-            )
+-            if remainder:
+-                carry[c] = remainder
++        fee = number(account.journal[-1]["fee"]) if qty else ZERO
++        remainder = retry_amount(
++            day, c, rows.get(c), prior.get(c), ex, orders[c], qty, fee
++        )
++        if remainder:
++            carry[c] = remainder
+         attempts.append(entry)
+     return carry
+@@ -101,8 +100,11 @@
+ def batch_replay(
+     tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict,
+-    *, caps: dict, weights: dict,
+-) -> tuple[dict, dict]:
+-    """The schedule fixes membership, not priority. Keep retries and sale proceeds separate."""
+-    if reserve_exit(days, schedule) != schedule:
++    *, caps: dict, weights: dict, window: int = 2,
++) -> tuple[dict, dict]:
++    """Keep prior funding, permit only registered consecutive attempts."""
++    if window not in (1, 2, 3, 5):
++        raise ValueError("Invalid entry window")
++    deadline = -1
++    if reserve_exit(days, schedule) != schedule:
+         raise ValueError("Unsafe liquidation window")
+     slots = len(schedule[min(schedule)])
+@@ -176,12 +178,14 @@
+             funds = max(ZERO, min(cash, room, account.spendable))
+             if target:
+-                carry = reb.buy_gaps(account, rows, prior, ex, orders, funds, slots, attempts)
+-            elif carry:
+-                extras = {
+-                    c: max(ZERO, min(left, assets*current[c] - account.quantity(c)*number(rows[c]["open"])))
+-                    for c,left in carry.items()
+-                }
+-                reb.buy_gaps(account, rows, prior, ex, extras, funds, slots, attempts, retry=carry)
+-                carry = {}
++                deadline = i + window - 1
++                carry = reb.buy_gaps(account, rows, prior, ex, orders, funds, slots, attempts)
++            elif carry:
++                extras = {
++                    c: max(ZERO, min(left, assets*current[c] - account.quantity(c)*number(rows[c]["open"])))
++                    for c,left in carry.items()
++                }
++                carry = reb.buy_gaps(account, rows, prior, ex, extras, funds, slots, attempts, retry=carry)
++            if i >= deadline:
++                carry.clear()
+         account.close_day()
+         state = account.valuation(rows, endings)
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -49,5 +49,5 @@
+ 
+ 
+-def audit(ledger: dict, stats: dict, tape: dict, ex: set, slots: int) -> dict:
++def audit(ledger: dict, stats: dict, tape: dict, ex: set, slots: int, *, window: int = 2) -> dict:
+     """Reconcile recorded fills only. Phase 7's auditor assumes ten 8% weights."""
+     from qtrade.backtest.funding_retry import retry_amount
+@@ -67,8 +67,9 @@
+     expected, actual = [], []
+     ceiling = CAP
+-    initial = defaultdict(list)
+-    for order in ledger["attempts"]:
+-        if order["side"] == "buy" and not order.get("topup"):
+-            initial[order["date"]].append(order)
++    buys = defaultdict(list)
++    deadline = -1
++    for order in ledger["attempts"]:
++        if order["side"] == "buy":
++            buys[order["date"]].append(order)
+     marks = ledger["marks"]
+     for i, m in enumerate(marks):
+@@ -104,16 +105,23 @@
+             weights = {c:number(v) for c,v in ledger["weights"][prev].items()}
+         free, room = cash - tax, opening * ceiling - mv
+-        for item in initial[day]:
+-            c = item["code"]
+-            if c not in schedule.get(prev, []):
+-                raise ValueError("Unscheduled buy")
+-            q = item["quantity"]
+-            row = tape[day].get(c)
+-            fee = sum(costs(day, number(row["open"]) * q, "buy").values()) if q else D(0)
+-            gap = nav * weights[c] - opened.get(c, D(0))
+-            if gap <= 0 or number(item["budget"]) != gap:
+-                raise ValueError("Incorrect rebalance budget")
+-            left = retry_amount(day, c, row, tape[prev].get(c), ex, gap, q, fee)
+-            if left:
++        if prev in schedule:
++            deadline = i + window - 1
++        for item in buys[day]:
++            c = item["code"]
++            q = item["quantity"]
++            row = tape[day].get(c)
++            fee = sum(costs(day, number(row["open"]) * q, "buy").values()) if q else D(0)
++            if item.get("topup"):
++                if i > deadline or prev in schedule:
++                    raise ValueError("Expired retry")
++                gap = max(D(0), min(number(item["remainder"]), opening * weights[c] - opened.get(c, D(0))))
++            else:
++                if c not in schedule.get(prev, []):
++                    raise ValueError("Unscheduled buy")
++                gap = nav * weights[c] - opened.get(c, D(0))
++            if number(item["budget"]) != gap or (q and (number(row["open"]) * q + fee > gap)):
++                raise ValueError("Incorrect rebalance budget")
++            left = retry_amount(day, c, row, tape[prev].get(c), ex, gap, q, fee)
++            if left and i < deadline:
+                 retry = marks[i + 1]["date"]
+                 if not any(e["kind"] == MARK and e["code"] == c for e in by_day[retry]):

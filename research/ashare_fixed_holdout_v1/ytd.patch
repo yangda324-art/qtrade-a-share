@@ -1,0 +1,20 @@
+--- a/src/qtrade/execution/historical_account.py
++++ b/src/qtrade/execution/historical_account.py
+@@ -27,3 +27,3 @@
+     """2020-24 A-share assumption: 3bp commission/min CNY5, dated stamp/transfer."""
+-    if not "2020-01-01" <= day <= "2025-12-31" or side not in {"buy", "sell"}:
++    if not "2020-01-01" <= day <= "2026-09-24" or side not in {"buy", "sell"}:
+         raise ValueError("unsupported fee period/side")
+--- a/src/qtrade/risk/research_rules.py
++++ b/src/qtrade/risk/research_rules.py
+@@ -9,8 +9,8 @@
+ def limit_fraction(code: str, day: str, is_st: bool) -> Decimal:
+-    if not "2020-01-01" <= day <= "2025-12-31":
++    if not "2020-01-01" <= day <= "2026-09-24":
+         raise ValueError("unsupported historical market rules")
+     if code.startswith("sh.688") or (code.startswith("sz.30") and day >= "2020-08-24"):
+         return Decimal("0.20")
+     if code.startswith(("sh.60", "sz.00", "sz.30")):
+-        return Decimal("0.05" if is_st else "0.10")
++        return Decimal("0.05" if is_st and day < "2026-07-06" else "0.10")
+     raise ValueError("unsupported historical instrument")

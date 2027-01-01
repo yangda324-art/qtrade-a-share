@@ -1,0 +1,30 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -188,6 +188,14 @@
+             if i >= deadline:
+                 carry.clear()
+         account.close_day()
++        if carry and window == 3 and i == deadline - 1:
++            from qtrade.backtest.g150_capacity import can_finish
++
++            bought = {a["code"]: a["quantity"] for a in attempts
++                      if a["date"] == d and a.get("topup")}
++            carry = {c: left for c, left in carry.items()
++                     if account.quantity(c) and can_finish(
++                         d, c, prior[c], rows[c], bought[c], left)}
+         state = account.valuation(rows, endings)
+         if state["net_assets"] is None:
+             return dict(invalid="unknown_close:" + d, claims=state["unknown_claims"]), ledger
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -123,6 +123,10 @@
+                 raise ValueError("Incorrect rebalance budget")
+             left = retry_amount(day, c, row, tape[prev].get(c), ex, gap, q, fee)
+             if left and i < deadline:
++                if window == 3 and i == deadline - 1:
++                    from qtrade.backtest.g150_capacity import can_finish
++                    if not can_finish(day, c, tape[prev][c], row, q, left):
++                        continue
+                 retry = marks[i + 1]["date"]
+                 if not any(e["kind"] == MARK and e["code"] == c for e in by_day[retry]):
+                     expected.append((retry, c, left))

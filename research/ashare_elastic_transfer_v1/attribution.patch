@@ -1,0 +1,13 @@
+--- a/src/qtrade/backtest/elastic_attribution.py
++++ b/src/qtrade/backtest/elastic_attribution.py
+@@ -14,3 +14,3 @@
+ STYLES = ["total", "float", "Price_Chg20D", "Price_Chg120D"]
+-PARTS = ["market", "size", "reversal", "residual", "outside", "tax", "cost"]
++PARTS = ["market", "size", "reversal", "residual", "outside", "tax", "cost", "cash_rounding"]
+ ORDER = ["size_first", "size_last", "reversal_first", "reversal_last"]
+@@ -199,3 +199,5 @@
+             detail[k] = np.where(valid, v[idx, j] * book.basis, 0.0)
++        # Off-universe P&L already includes the full recorded amount in outside.
++        detail["cash_rounding"] = np.where(valid, book.cash_rounding, 0.0)
+         detail["outside"] = np.where(valid, 0.0, book.price + book.dividend)
+         pct = (x.rank() - 1) / (len(x) - 1)

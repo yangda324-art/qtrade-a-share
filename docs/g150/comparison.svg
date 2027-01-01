@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 516" width="1080" height="516" role="img" aria-labelledby="title desc">
+  <title id="title">G150 单策略与逆波动率双策略组合：扣费后累计收益与回撤</title>
+  <desc id="desc">2024 年 1 月至 2026 年 9 月 24 日，累计净收益分别为 82.58% 和 54.14%，最大回撤为 29.91% 和 10.33%。两者最深回撤都出现在 2024 年 2 月。</desc>
+  <rect width="1080" height="516" fill="#fff"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="26" y="36" font-size="23" font-weight="700" text-anchor="start" fill="#1b3445">累计净收益</text>
+    <text x="172" y="35" font-size="16" font-weight="400" text-anchor="start" fill="#516572">月末净值  /  起始本金 100 万元</text>
+    <path d="M620 29h30" stroke="#b65319" stroke-width="4" fill="none" stroke-linejoin="round" />
+    <text x="661" y="35" font-size="18" font-weight="700" text-anchor="start" fill="#b65319">单独 G150</text>
+    <path d="M790 29h30" stroke="#007b76" stroke-width="4" fill="none" stroke-linejoin="round" />
+    <text x="831" y="35" font-size="17" font-weight="700" text-anchor="start" fill="#007b76">G150 + 低波动（逆波动率）</text>
+    <path d="M76 300H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="305" font-size="16" font-weight="400" text-anchor="end" fill="#516572">-20%</text>
+    <path d="M76 260H950" stroke="#97abb5" stroke-width="1.5" fill="none" stroke-linejoin="round" />
+    <text x="62" y="265" font-size="16" font-weight="400" text-anchor="end" fill="#516572">0%</text>
+    <path d="M76 220H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="225" font-size="16" font-weight="400" text-anchor="end" fill="#516572">20%</text>
+    <path d="M76 180H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="185" font-size="16" font-weight="400" text-anchor="end" fill="#516572">40%</text>
+    <path d="M76 140H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="145" font-size="16" font-weight="400" text-anchor="end" fill="#516572">60%</text>
+    <path d="M76 100H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="105" font-size="16" font-weight="400" text-anchor="end" fill="#516572">80%</text>
+    <path d="M76 60H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="65" font-size="16" font-weight="400" text-anchor="end" fill="#516572">100%</text>
+    <path d="M76 60V300" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <path d="M388 60V300" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <path d="M700 60V300" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <path d="M934 60V300" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <path d="M76 260 L102 292.6 L128 286.9 L154 282.9 L180 283.6 L206 284.6 L232 296.6 L258 297.2 L284 300.4 L310 269.4 L336 252.7 L362 231.4 L388 244.5 L414 241.8 L440 230.7 L466 223.0 L492 200.6 L518 189.4 L544 174.5 L570 142.5 L596 133.9 L622 137.8 L648 127.3 L674 131.5 L700 132.3 L726 101.7 L752 89.1 L778 108.2 L804 83.1 L830 105.7 L856 123.8 L882 108.9 L908 94.8 L934 94.8" stroke="#b65319" stroke-width="3.6" fill="none" stroke-linejoin="round" />
+    <circle cx="934" cy="94.8" r="5" fill="#b65319"/>
+    <text x="961" y="101.8" font-size="21" font-weight="700" text-anchor="start" fill="#b65319">+82.58%</text>
+    <path d="M76 260 L102 269.5 L128 264.0 L154 263.3 L180 261.0 L206 260.7 L232 266.3 L258 264.6 L284 268.7 L310 237.8 L336 227.6 L362 217.2 L388 215.6 L414 218.2 L440 216.4 L466 214.5 L492 204.6 L518 196.3 L544 187.3 L570 170.7 L596 165.4 L622 171.8 L648 164.4 L674 165.6 L700 168.6 L726 158.5 L752 153.7 L778 158.5 L804 149.8 L830 160.0 L856 174.8 L882 155.4 L908 151.7 L934 151.7" stroke="#007b76" stroke-width="3.6" fill="none" stroke-linejoin="round" />
+    <circle cx="934" cy="151.7" r="5" fill="#007b76"/>
+    <text x="961" y="158.7" font-size="21" font-weight="700" text-anchor="start" fill="#007b76">+54.14%</text>
+    <text x="26" y="341" font-size="21" font-weight="700" text-anchor="start" fill="#1b3445">月内最深回撤</text>
+    <text x="183" y="341" font-size="16" font-weight="400" text-anchor="start" fill="#516572">以成立以来的日度净值高点计算</text>
+    <path d="M76 366H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="371" font-size="16" font-weight="400" text-anchor="end" fill="#516572">0%</text>
+    <path d="M76 396H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="401" font-size="16" font-weight="400" text-anchor="end" fill="#516572">-10%</text>
+    <path d="M76 426H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="431" font-size="16" font-weight="400" text-anchor="end" fill="#516572">-20%</text>
+    <path d="M76 456H950" stroke="#dbe5e9" stroke-width="1" fill="none" stroke-linejoin="round" />
+    <text x="62" y="461" font-size="16" font-weight="400" text-anchor="end" fill="#516572">-30%</text>
+    <rect x="93" y="366" width="8" height="48.84" fill="#b65319"/>
+    <rect x="119" y="366" width="8" height="89.74" fill="#b65319"/>
+    <rect x="145" y="366" width="8" height="45.55" fill="#b65319"/>
+    <rect x="171" y="366" width="8" height="61.22" fill="#b65319"/>
+    <rect x="197" y="366" width="8" height="38.65" fill="#b65319"/>
+    <rect x="223" y="366" width="8" height="62.43" fill="#b65319"/>
+    <rect x="249" y="366" width="8" height="65.29" fill="#b65319"/>
+    <rect x="275" y="366" width="8" height="68.72" fill="#b65319"/>
+    <rect x="301" y="366" width="8" height="65.09" fill="#b65319"/>
+    <rect x="327" y="366" width="8" height="25.69" fill="#b65319"/>
+    <rect x="353" y="366" width="8" height="18.02" fill="#b65319"/>
+    <rect x="379" y="366" width="8" height="30.95" fill="#b65319"/>
+    <rect x="405" y="366" width="8" height="41.26" fill="#b65319"/>
+    <rect x="431" y="366" width="8" height="23.10" fill="#b65319"/>
+    <rect x="457" y="366" width="8" height="10.96" fill="#b65319"/>
+    <rect x="483" y="366" width="8" height="19.25" fill="#b65319"/>
+    <rect x="509" y="366" width="8" height="7.17" fill="#b65319"/>
+    <rect x="535" y="366" width="8" height="6.92" fill="#b65319"/>
+    <rect x="561" y="366" width="8" height="2.66" fill="#b65319"/>
+    <rect x="587" y="366" width="8" height="9.18" fill="#b65319"/>
+    <rect x="613" y="366" width="8" height="13.63" fill="#b65319"/>
+    <rect x="639" y="366" width="8" height="11.94" fill="#b65319"/>
+    <rect x="665" y="366" width="8" height="15.75" fill="#b65319"/>
+    <rect x="691" y="366" width="8" height="19.89" fill="#b65319"/>
+    <rect x="717" y="366" width="8" height="5.82" fill="#b65319"/>
+    <rect x="743" y="366" width="8" height="3.05" fill="#b65319"/>
+    <rect x="769" y="366" width="8" height="27.84" fill="#b65319"/>
+    <rect x="795" y="366" width="8" height="16.97" fill="#b65319"/>
+    <rect x="821" y="366" width="8" height="22.51" fill="#b65319"/>
+    <rect x="847" y="366" width="8" height="39.65" fill="#b65319"/>
+    <rect x="873" y="366" width="8" height="38.07" fill="#b65319"/>
+    <rect x="899" y="366" width="8" height="20.73" fill="#b65319"/>
+    <rect x="925" y="366" width="8" height="14.03" fill="#b65319"/>
+    <rect x="103" y="366" width="8" height="15.60" fill="#007b76"/>
+    <rect x="129" y="366" width="8" height="30.98" fill="#007b76"/>
+    <rect x="155" y="366" width="8" height="7.01" fill="#007b76"/>
+    <rect x="181" y="366" width="8" height="13.18" fill="#007b76"/>
+    <rect x="207" y="366" width="8" height="5.69" fill="#007b76"/>
+    <rect x="233" y="366" width="8" height="17.62" fill="#007b76"/>
+    <rect x="259" y="366" width="8" height="17.90" fill="#007b76"/>
+    <rect x="285" y="366" width="8" height="17.36" fill="#007b76"/>
+    <rect x="311" y="366" width="8" height="23.43" fill="#007b76"/>
+    <rect x="337" y="366" width="8" height="11.38" fill="#007b76"/>
+    <rect x="363" y="366" width="8" height="7.93" fill="#007b76"/>
+    <rect x="389" y="366" width="8" height="8.76" fill="#007b76"/>
+    <rect x="415" y="366" width="8" height="20.19" fill="#007b76"/>
+    <rect x="441" y="366" width="8" height="12.41" fill="#007b76"/>
+    <rect x="467" y="366" width="8" height="8.91" fill="#007b76"/>
+    <rect x="493" y="366" width="8" height="15.28" fill="#007b76"/>
+    <rect x="519" y="366" width="8" height="3.24" fill="#007b76"/>
+    <rect x="545" y="366" width="8" height="2.59" fill="#007b76"/>
+    <rect x="571" y="366" width="8" height="2.19" fill="#007b76"/>
+    <rect x="597" y="366" width="8" height="5.78" fill="#007b76"/>
+    <rect x="623" y="366" width="8" height="11.63" fill="#007b76"/>
+    <rect x="649" y="366" width="8" height="10.58" fill="#007b76"/>
+    <rect x="675" y="366" width="8" height="7.75" fill="#007b76"/>
+    <rect x="701" y="366" width="8" height="12.39" fill="#007b76"/>
+    <rect x="727" y="366" width="8" height="6.19" fill="#007b76"/>
+    <rect x="753" y="366" width="8" height="2.78" fill="#007b76"/>
+    <rect x="779" y="366" width="8" height="15.69" fill="#007b76"/>
+    <rect x="805" y="366" width="8" height="8.17" fill="#007b76"/>
+    <rect x="831" y="366" width="8" height="13.13" fill="#007b76"/>
+    <rect x="857" y="366" width="8" height="26.80" fill="#007b76"/>
+    <rect x="883" y="366" width="8" height="22.05" fill="#007b76"/>
+    <rect x="909" y="366" width="8" height="8.00" fill="#007b76"/>
+    <rect x="935" y="366" width="8" height="3.85" fill="#007b76"/>
+    <text x="76" y="492" font-size="16" font-weight="400" text-anchor="start" fill="#516572">2024.01 起</text>
+    <text x="232" y="492" font-size="16" font-weight="400" text-anchor="middle" fill="#516572">2024.06</text>
+    <text x="388" y="492" font-size="16" font-weight="400" text-anchor="middle" fill="#516572">2024.12</text>
+    <text x="544" y="492" font-size="16" font-weight="400" text-anchor="middle" fill="#516572">2025.06</text>
+    <text x="700" y="492" font-size="16" font-weight="400" text-anchor="middle" fill="#516572">2025.12</text>
+    <text x="856" y="492" font-size="16" font-weight="400" text-anchor="middle" fill="#516572">2026.06</text>
+    <text x="934" y="492" font-size="16" font-weight="400" text-anchor="start" fill="#516572">09.24 止</text>
+  </g>
+</svg>

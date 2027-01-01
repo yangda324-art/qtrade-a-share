@@ -1,0 +1,127 @@
+--- a/src/qtrade/backtest/batch_swing.py
++++ b/src/qtrade/backtest/batch_swing.py
+@@ -6,3 +6,4 @@
+ from decimal import Decimal
+ 
++from qtrade.backtest.funding_retry import finish_basket, retry_amount
+ from qtrade.backtest.size_robustness import capacity
+@@ -87,5 +88,9 @@
+             account.trade(c, "buy", qty, order.price)
+-            remainder = order.budget - order.price * qty - number(account.journal[-1]["fee"])
+-            if not topup and qty == order.capacity and remainder > 0:
++        if not topup:
++            fee = number(account.journal[-1]["fee"]) if qty else ZERO
++            remainder = retry_amount(
++                day, c, rows.get(c), prior.get(c), ex, orders[c], qty, fee
++            )
++            if remainder:
+                 carry[c] = remainder
+         attempts.append(entry)
+@@ -95,3 +100,4 @@
+ def batch_replay(
+-    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict
++    tape: dict, events: list, endings: dict, calendar: list[str], days: list[str], schedule: dict,
++    *, caps: dict,
+ ) -> tuple[dict, dict]:
+@@ -106,3 +112,5 @@
+         raise ValueError("Unequal or duplicate targets")
+-    weight = CAP / slots
++    if set(caps) != set(schedule) - {max(schedule)} or not all(ZERO < number(x) <= CAP for x in caps.values()):
++        raise ValueError("Invalid target schedule")
++    ceiling = CAP
+     account = SwingAccount(START, [CorporateAction.from_event(e) for e in events])
+@@ -112,3 +120,4 @@
+     ledger = dict(
+         schedule=schedule,
++        caps={k: str(v) for k, v in caps.items()},
+         attempts=attempts,
+@@ -136,3 +145,6 @@
+         target = schedule.get(prev)
++        if target:
++            ceiling = number(caps[prev])
++        weight = ceiling / slots
+         if target is not None:
+             carry.clear()
+@@ -150,3 +162,3 @@
+             assets = number(opening["net_assets"]) + frozen
+-            room = assets * CAP - number(opening["market_value"]) - frozen
++            room = assets * ceiling - number(opening["market_value"]) - frozen
+             cash = account.spendable
+@@ -172,18 +184,4 @@
+             elif carry:
+-                extras = {
+-                    c: max(
+-                        ZERO,
+-                        min(
+-                            remainder,
+-                            assets * weight - account.quantity(c) * number(rows[c]["open"]),
+-                        ),
+-                    )
+-                    for c, remainder in carry.items()
+-                    if c not in pending and account.quantity(c)
+-                }
+-                start = len(attempts)
+-                _buy(account, rows, prior, ex, extras, funds, len(extras), attempts, topup=True)
+-                for item in attempts[start:]:
+-                    item["remainder"] = str(carry[item["code"]])
++                finish_basket(account, rows, prior, ex, carry, pending, funds, slots, assets * weight, attempts)
+                 carry = {}
+         account.close_day()
+--- a/src/qtrade/backtest/size_diversification.py
++++ b/src/qtrade/backtest/size_diversification.py
+@@ -51,3 +51,4 @@
+     """Reconcile recorded fills only. Phase 7's auditor assumes ten 8% weights."""
++    from qtrade.backtest.funding_retry import retry_amount
+     schedule = ledger["schedule"]
+     if slots not in (10, 20) or any(len(x) != slots for x in schedule.values() if x):
+@@ -64,3 +65,8 @@
+     expected, actual = [], []
++    ceiling = CAP
++    initial = defaultdict(list)
++    for order in ledger["attempts"]:
++        if order["side"] == "buy" and not order.get("topup"):
++            initial[order["date"]].append(order)
+     marks = ledger["marks"]
+     for i, m in enumerate(marks):
+@@ -96,3 +102,18 @@
+         opening = cash + recv - tax + mv
+-        free, room = cash - tax, opening * CAP - mv
++        if schedule.get(prev):
++            ceiling = number(ledger["caps"][prev])
++        weight = ceiling / slots
++        free, room = cash - tax, opening * ceiling - mv
++        for item in initial[day]:
++            c = item["code"]
++            if c not in schedule.get(prev, []):
++                raise ValueError("Unscheduled buy")
++            q = item["quantity"]
++            row = tape[day].get(c)
++            fee = sum(costs(day, number(row["open"]) * q, "buy").values()) if q else D(0)
++            left = retry_amount(day, c, row, tape[prev].get(c), ex, nav * weight, q, fee)
++            if left:
++                retry = marks[i + 1]["date"]
++                if not any(e["kind"] == MARK and e["code"] == c for e in by_day[retry]):
++                    expected.append((retry, c, left))
+         for e in items:
+@@ -127,13 +148,9 @@
+-                if held[c]:
+-                    if prev in schedule or spent > opening * weight - opened[c]:
++                if prev not in schedule:
++                    if spent > opening * weight - opened.get(c, D(0)):
+                         raise ValueError("Top-up exceeds target")
+                     actual.append((day, c, q, spent))
+                 else:
+                     remainder = nav * weight - spent
+-                    if c not in schedule.get(prev, []) or remainder < 0:
++                    if held[c] or c not in schedule.get(prev, []) or remainder < 0:
+                         raise ValueError("Invalid initial allocation")
+-                    if q == cap and remainder:
+-                        retry = marks[i + 1]["date"]
+-                        if not any(e["kind"] == MARK and e["code"] == c for e in by_day[retry]):
+-                            expected.append((retry, c, remainder))
+                 free -= spent
+@@ -165,3 +182,3 @@
+     fills = [e for e in attempts if e["quantity"]]
+-    if expected != [(e["date"], e["code"], number(e["remainder"])) for e in attempts] or (
++    if sorted(expected) != sorted((e["date"], e["code"], number(e["remainder"])) for e in attempts) or (
+         [(d, c, q) for d, c, q, _ in actual]

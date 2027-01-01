@@ -1,0 +1,12 @@
+--- a/src/qtrade/backtest/g150_rebalance.py
++++ b/src/qtrade/backtest/g150_rebalance.py
+@@ -18,7 +18,6 @@
+             set(row) != set(schedule[d])
+             or len(w) != 20
+-            or abs(sum(w) - Decimal(".80")) > Decimal("1e-9")
+-            or min(w) < Decimal(".019999999")
+-            or max(w) > Decimal(".060000001")
++            or len(set(w)) != 1
++            or w[0] not in (Decimal(".03"), Decimal(".04"))
+         ):
+             raise ValueError("Invalid portfolio weights")
