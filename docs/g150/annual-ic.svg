@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 412" width="1000" height="412" role="img" aria-labelledby="title desc">
+  <title id="title">低 G150 按信号年统计的平均 Rank IC</title>
+  <desc id="desc">2020 至 2023 年为开发期，2024 至 2026 年为历史测试期。七年平均秩相关分别为 0.0442、0.1388、0.1417、0.1795、0.0715、0.1529 和 0.1117。</desc>
+  <rect width="1000" height="412" fill="#fff"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="26" y="41" font-size="26" font-weight="700" fill="#173448" text-anchor="start">低 G150 的年度平均 Rank IC</text>
+    <rect x="590" y="25" width="17" height="17" fill="#39739d" rx="2"/>
+    <text x="618" y="41" font-size="19" font-weight="400" fill="#173448" text-anchor="start">开发与复核</text>
+    <rect x="755" y="25" width="17" height="17" fill="#08786e" rx="2"/>
+    <text x="783" y="41" font-size="19" font-weight="400" fill="#173448" text-anchor="start">跨年度历史测试</text>
+    <path d="M91 85 L974 85" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="73" y="91" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.20</text>
+    <path d="M91 144 L974 144" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="73" y="150" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.15</text>
+    <path d="M91 203 L974 203" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="73" y="209" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.10</text>
+    <path d="M91 262 L974 262" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="73" y="268" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.05</text>
+    <path d="M91 321 L974 321" stroke="#8ba2ad" stroke-width="1.8"/>
+    <text x="73" y="327" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.00</text>
+    <path d="M595 68 L595 389" stroke="#8ba2ad" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="118" y="268.83" width="72" height="52.17" fill="#39739d"/>
+    <text x="154" y="257.83" font-size="21" font-weight="700" fill="#245373" text-anchor="middle">0.0442</text>
+    <text x="154" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2020</text>
+    <text x="154" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">49 期</text>
+    <rect x="244" y="157.16" width="72" height="163.84" fill="#39739d"/>
+    <text x="280" y="146.16" font-size="21" font-weight="700" fill="#245373" text-anchor="middle">0.1388</text>
+    <text x="280" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2021</text>
+    <text x="280" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">49 期</text>
+    <rect x="370" y="153.75" width="72" height="167.25" fill="#39739d"/>
+    <text x="406" y="142.75" font-size="21" font-weight="700" fill="#245373" text-anchor="middle">0.1417</text>
+    <text x="406" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2022</text>
+    <text x="406" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">48 期</text>
+    <rect x="496" y="109.16" width="72" height="211.84" fill="#39739d"/>
+    <text x="532" y="98.16" font-size="21" font-weight="700" fill="#245373" text-anchor="middle">0.1795</text>
+    <text x="532" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2023</text>
+    <text x="532" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">44 期</text>
+    <rect x="622" y="236.68" width="72" height="84.32" fill="#08786e"/>
+    <text x="658" y="225.68" font-size="21" font-weight="700" fill="#07665e" text-anchor="middle">0.0715</text>
+    <text x="658" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2024</text>
+    <text x="658" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">44 期</text>
+    <rect x="748" y="140.62" width="72" height="180.38" fill="#08786e"/>
+    <text x="784" y="129.62" font-size="21" font-weight="700" fill="#07665e" text-anchor="middle">0.1529</text>
+    <text x="784" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2025</text>
+    <text x="784" y="384" font-size="18" font-weight="400" fill="#506978" text-anchor="middle">44 期</text>
+    <rect x="874" y="189.15" width="72" height="131.85" fill="#08786e"/>
+    <text x="910" y="178.15" font-size="21" font-weight="700" fill="#07665e" text-anchor="middle">0.1117</text>
+    <text x="910" y="353" font-size="21" font-weight="700" fill="#173448" text-anchor="middle">2026</text>
+    <text x="910" y="384" font-size="17" font-weight="400" fill="#506978" text-anchor="middle">32 期 · 至 9/24</text>
+  </g>
+</svg>

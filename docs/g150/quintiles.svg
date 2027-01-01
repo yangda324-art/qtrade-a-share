@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">G150 五组股票的未来 20 个交易日平均毛收益</title>
+  <desc id="desc">按 G150 代理成交额从低到高分五组，2024 年至 2026 年 9 月共 120 期，五组收益依次为 2.49%、2.20%、1.82%、1.32%、1.03%。并非扣费后的账户收益。</desc>
+  <rect width="1000" height="420" fill="#fff"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="28" y="42" font-size="25" font-weight="700" fill="#173448" text-anchor="start">按 G150 分组的未来 20 日平均毛收益</text>
+    <text x="972" y="42" font-size="19" font-weight="400" fill="#506978" text-anchor="end">2024.01 至 2026.09  /  120 期</text>
+    <path d="M93 104 L973 104" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="75" y="110" font-size="18" font-weight="400" fill="#506978" text-anchor="end">2.5%</text>
+    <path d="M93 147 L973 147" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="75" y="153" font-size="18" font-weight="400" fill="#506978" text-anchor="end">2.0%</text>
+    <path d="M93 190 L973 190" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="75" y="196" font-size="18" font-weight="400" fill="#506978" text-anchor="end">1.5%</text>
+    <path d="M93 233 L973 233" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="75" y="239" font-size="18" font-weight="400" fill="#506978" text-anchor="end">1.0%</text>
+    <path d="M93 276 L973 276" stroke="#d9e3e7" stroke-width="1.25"/>
+    <text x="75" y="282" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.5%</text>
+    <path d="M93 319 L973 319" stroke="#8ba2ad" stroke-width="1.8"/>
+    <text x="75" y="325" font-size="18" font-weight="400" fill="#506978" text-anchor="end">0.0%</text>
+    <rect x="131" y="104.69" width="100" height="214.31" fill="#08786e"/>
+    <text x="181" y="91.69" font-size="23" font-weight="700" fill="#07665e" text-anchor="middle">2.49%</text>
+    <text x="181" y="351" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">第一组</text>
+    <rect x="307" y="129.86" width="100" height="189.14" fill="#39739d"/>
+    <text x="357" y="116.86" font-size="23" font-weight="700" fill="#173448" text-anchor="middle">2.20%</text>
+    <text x="357" y="351" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">第二组</text>
+    <rect x="483" y="162.27" width="100" height="156.73" fill="#39739d"/>
+    <text x="533" y="149.27" font-size="23" font-weight="700" fill="#173448" text-anchor="middle">1.82%</text>
+    <text x="533" y="351" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">第三组</text>
+    <rect x="659" y="205.83" width="100" height="113.17" fill="#39739d"/>
+    <text x="709" y="192.83" font-size="23" font-weight="700" fill="#173448" text-anchor="middle">1.32%</text>
+    <text x="709" y="351" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">第四组</text>
+    <rect x="835" y="230.51" width="100" height="88.49" fill="#c46b30"/>
+    <text x="885" y="217.51" font-size="23" font-weight="700" fill="#a04917" text-anchor="middle">1.03%</text>
+    <text x="885" y="351" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">第五组</text>
+    <text x="181" y="389" font-size="19" font-weight="700" fill="#07665e" text-anchor="middle">成交额最低</text>
+    <text x="533" y="389" font-size="20" font-weight="700" fill="#173448" text-anchor="middle">首尾差  +1.46 个百分点</text>
+    <text x="885" y="389" font-size="19" font-weight="700" fill="#a04917" text-anchor="middle">成交额最高</text>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 424" width="1000" height="424" role="img" aria-labelledby="title desc">
+  <title id="title">信号与交易分时：G150 日线事件驱动回测</title>
+  <desc id="desc">信号日收盘筛选股票。下个交易日开盘先处理权益和交易限制，再按可用资金模拟成交。收盘确认登记日持股和净值。股本公告、除权、派息按各自日期处理。</desc>
+  <rect width="1000" height="424" fill="#fff"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="26" y="40" font-size="26" font-weight="700" fill="#173448" text-anchor="start">日线回测如何安排信号、成交与记账</text>
+    <path d="M65 89 L947 89" stroke="#93acba" stroke-width="2"/>
+    <path d="M947 82 L961 89 L947 96 Z" fill="#93acba"/>
+    <rect x="28" y="72" width="38" height="34" fill="#245373" rx="4"/>
+    <text x="47" y="96" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">01</text>
+    <text x="28" y="141" font-size="22" font-weight="700" fill="#245373" text-anchor="start">信号日收盘</text>
+    <text x="28" y="178" font-size="21" font-weight="700" fill="#173448" text-anchor="start">按当时可知信息选股</text>
+    <text x="28" y="214" font-size="19" font-weight="400" fill="#506978" text-anchor="start">核对股本公告与生效日期</text>
+    <text x="28" y="246" font-size="19" font-weight="400" fill="#506978" text-anchor="start">用截至当天的行情打分</text>
+    <text x="28" y="278" font-size="19" font-weight="400" fill="#506978" text-anchor="start">记录目标，不按收盘价成交</text>
+    <rect x="358" y="72" width="38" height="34" fill="#08786e" rx="4"/>
+    <text x="377" y="96" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">02</text>
+    <text x="358" y="141" font-size="22" font-weight="700" fill="#07665e" text-anchor="start">下一交易日开盘</text>
+    <text x="358" y="178" font-size="21" font-weight="700" fill="#173448" text-anchor="start">按账户约束模拟成交</text>
+    <text x="358" y="214" font-size="19" font-weight="400" fill="#506978" text-anchor="start">先处理到期权益和可卖数量</text>
+    <text x="358" y="246" font-size="19" font-weight="400" fill="#506978" text-anchor="start">检查停牌、涨跌停与成交量</text>
+    <text x="358" y="278" font-size="19" font-weight="400" fill="#506978" text-anchor="start">按可用现金买入并扣费</text>
+    <rect x="688" y="72" width="38" height="34" fill="#245373" rx="4"/>
+    <text x="707" y="96" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">03</text>
+    <text x="688" y="141" font-size="22" font-weight="700" fill="#245373" text-anchor="start">当日收盘</text>
+    <text x="688" y="178" font-size="21" font-weight="700" fill="#173448" text-anchor="start">更新账户并计算净值</text>
+    <text x="688" y="214" font-size="19" font-weight="400" fill="#506978" text-anchor="start">按登记日持股确认分红权利</text>
+    <text x="688" y="246" font-size="19" font-weight="400" fill="#506978" text-anchor="start">持仓按收盘价估值</text>
+    <text x="688" y="278" font-size="19" font-weight="400" fill="#506978" text-anchor="start">保留未完成订单的重试状态</text>
+    <rect x="25" y="308" width="950" height="93" fill="#e0f3ee" rx="5"/>
+    <text x="48" y="345" font-size="20" font-weight="700" fill="#07665e" text-anchor="start">分红到账前</text>
+    <text x="192" y="345" font-size="19" font-weight="400" fill="#173448" text-anchor="start">除息日确认应收股息，计入净资产；未确认到账的股息不能用于买入。</text>
+    <text x="48" y="380" font-size="20" font-weight="700" fill="#07665e" text-anchor="start">第二天补仓</text>
+    <text x="192" y="380" font-size="19" font-weight="400" fill="#173448" text-anchor="start">只重试符合条件的买入缺口，不强制将订单平分成两笔。</text>
+  </g>
+</svg>

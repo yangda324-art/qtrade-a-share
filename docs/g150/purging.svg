@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 488" width="1000" height="488" role="img" aria-labelledby="title desc">
+  <title id="title">2022 年第二季度时间序列验证与 Purging</title>
+  <desc id="desc">季度开始前收益已完整实现的 105 期可以训练。3 月 7 日信号要等到 4 月 7 日才知道收益，不能用于本折训练。从 4 月 6 日起的 8 个季度内完整信号用于验证。</desc>
+  <rect width="1000" height="488" fill="#fff"/>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">
+    <text x="26" y="40" font-size="25" font-weight="700" fill="#173448" text-anchor="start">为什么训练集要剔除一部分旧信号？</text>
+    <text x="970" y="40" font-size="20" font-weight="400" fill="#506978" text-anchor="end">2022 年第二季度验证</text>
+    <rect x="523" y="115" width="449" height="216" fill="#f0f8f6"/>
+    <text x="523" y="93" font-size="19" font-weight="700" fill="#173448" text-anchor="middle">04-01  季度分界</text>
+    <path d="M29 115 L972 115" stroke="#d9e3e7" stroke-width="1.2"/>
+    <path d="M523 102 L523 347" stroke="#506978" stroke-width="1.6" stroke-dasharray="5 5"/>
+    <text x="30" y="158" font-size="20" font-weight="700" fill="#39739d" text-anchor="start">用于训练</text>
+    <path d="M197 152 L493 152" stroke="#39739d" stroke-width="5"/>
+    <rect x="191" y="146" width="12" height="12" fill="#39739d" rx="2"/>
+    <path d="M484 143 L497 152 L484 161 Z" fill="#39739d"/>
+    <text x="185" y="139" font-size="18" font-weight="700" fill="#39739d" text-anchor="start">02-28</text>
+    <text x="493" y="139" font-size="18" font-weight="700" fill="#39739d" text-anchor="end">03-29</text>
+    <text x="30" y="231" font-size="20" font-weight="700" fill="#a04917" text-anchor="start">本折剔除</text>
+    <path d="M268 225 L585 225" stroke="#a04917" stroke-width="5"/>
+    <rect x="262" y="219" width="12" height="12" fill="#a04917" rx="2"/>
+    <path d="M576 216 L589 225 L576 234 Z" fill="#a04917"/>
+    <text x="256" y="212" font-size="18" font-weight="700" fill="#a04917" text-anchor="start">03-07</text>
+    <text x="585" y="212" font-size="18" font-weight="700" fill="#a04917" text-anchor="end">04-07</text>
+    <text x="30" y="304" font-size="20" font-weight="700" fill="#08786e" text-anchor="start">用于验证</text>
+    <path d="M574 298 L921 298" stroke="#08786e" stroke-width="5"/>
+    <rect x="568" y="292" width="12" height="12" fill="#08786e" rx="2"/>
+    <path d="M912 289 L925 298 L912 307 Z" fill="#08786e"/>
+    <text x="562" y="285" font-size="18" font-weight="700" fill="#08786e" text-anchor="start">04-06</text>
+    <text x="921" y="285" font-size="18" font-weight="700" fill="#08786e" text-anchor="end">05-10</text>
+    <path d="M29 332 L972 332" stroke="#d9e3e7" stroke-width="1.2"/>
+    <text x="30" y="367" font-size="19" font-weight="400" fill="#506978" text-anchor="start">每条线从信号日开始，到未来 20 个交易日收益可知时结束。图中仅列举三期。</text>
+    <rect x="26" y="390" width="948" height="72" fill="#fff0de" rx="5"/>
+    <text x="44" y="434" font-size="20" font-weight="700" fill="#a04917" text-anchor="start">03-07 的信号要到 04-07 才知道收益，晚于本折首次验证信号 04-06，不能拿来训练。</text>
+  </g>
+</svg>
